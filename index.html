@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Color Studio</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#studio"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Color Studio</a>
+  <nav class="main-nav" aria-label="主要導覽"><a href="#studio" id="studioLink">配色工作台</a><a href="#learn" id="learnLink">色彩教學</a></nav>
+  <div class="toolbar"><button id="undo" title="上一步 (Ctrl / Cmd + Z)">↶ <span>上一步</span></button><button id="redo" title="下一步">↷ <span>下一步</span></button><button id="reset">重設</button><button id="theme" aria-label="切換深色模式">☾ <span>深色</span></button></div>
+</header>
+<main id="studio" class="workspace">
+  <aside class="controls">
+    <section class="panel">
+      <div class="section-head"><h2>配色清單</h2><span id="count" class="muted"></span></div>
+      <div id="palette" class="palette"></div>
+      <button id="add" class="wide">＋ 新增顏色</button>
+    </section>
+    <section class="panel">
+      <h2>自動配色</h2>
+      <label for="base">基準色</label><select id="base"></select>
+      <label for="scheme">配色方式</label><select id="scheme"><option value="random">隨機配色</option><option value="mono">單色配色</option><option value="analogous">類似色</option><option value="complement">互補色</option><option value="split">分裂互補色</option><option value="triad">三角色</option><option value="square">四方配色</option><option value="rectangle">矩形配色</option></select>
+      <button id="generate" class="primary wide">產生配色</button><p id="generationMessage" class="hint" aria-live="polite"></p>
+    </section>
+    <section class="panel editor">
+      <div class="section-head"><h2>色彩編輯</h2><span id="editorLabel" class="muted"></span></div>
+      <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="色環色相" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><div class="wheel-center" id="wheelCenter"></div><span id="wheelDot"></span></div>
+      <div class="hex-row"><input type="color" id="picker" aria-label="原生取色器"><label for="hex">HEX<input id="hex" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
+      <p id="colorError" class="error" aria-live="polite"></p>
+      <div class="input-group"><span class="muted">RGB</span><div class="three"><label>R<input type="number" id="r" min="0" max="255"></label><label>G<input type="number" id="g" min="0" max="255"></label><label>B<input type="number" id="b" min="0" max="255"></label></div></div>
+      <div class="input-group"><span class="muted">HSL</span><div class="three"><label>H °<input type="number" id="h" min="0" max="359" step="1"></label><label>S %<input type="number" id="s" min="0" max="100" step="1"></label><label>L %<input type="number" id="l" min="0" max="100" step="1"></label></div></div>
+      <label class="range-label" for="sat">飽和度 <output id="satValue"></output></label><input id="sat" type="range" min="0" max="100">
+      <label class="range-label" for="light">明度 <output id="lightValue"></output></label><input id="light" type="range" min="0" max="100">
+    </section>
+  </aside>
+  <div class="canvas">
+    <section class="panel ratios">
+      <div class="section-head"><h2>顏色比例</h2><div class="segmented" id="ratioMode"><button data-mode="auto">自動分配</button><button data-mode="manual">手動輸入</button></div></div>
+      <div id="ratioBar" class="ratio-bar" aria-label="配色比例長條圖"></div>
+      <div class="ratio-bottom"><label for="preset">預設比例 <select id="preset"></select></label><span id="sum" class="muted" aria-live="polite"></span></div>
+      <p id="ratioMessage" class="hint"></p>
+    </section>
+    <section class="panel preview-panel">
+      <div class="section-head preview-head"><div><h2>網頁預覽</h2><span id="deviceSize" class="muted"></span></div><div class="segmented" id="device"><button data-device="desktop">電腦</button><button data-device="tablet">平板</button><button data-device="mobile">手機</button></div></div>
+      <div class="preview-options"><div class="segmented" id="linkMode"><button data-link="independent">獨立</button><button data-link="linked">比例連動</button></div><span class="muted" id="linkHint"></span></div>
+      <div id="frameArea" class="frame-area"><div id="frameShell"><iframe id="preview" title="品牌網站即時預覽" src="preview.html"></iframe></div></div>
+    </section>
+    <section class="panel roles-panel"><div class="section-head"><h2>元素配色</h2><button id="autoRoles">自動分配</button></div><div id="roles" class="roles"></div></section>
+    <section class="panel"><h2>色彩數值</h2><div id="values" class="values"></div></section>
+  </div>
+</main>
+<main id="learn" class="learn" hidden>
+  <h1>色彩教學</h1><p class="muted">從顏色本身，到網頁中的使用方式。</p>
+  <section class="panel"><h2>色彩基礎</h2><dl><dt>色相 Hue</dt><dd>顏色的種類，例如紅、綠、藍；在 HSL 色環中以 0–360° 表示。</dd><dt>飽和度 Saturation</dt><dd>色彩的鮮豔程度。0% 為灰階，100% 為最飽和。</dd><dt>明度 Lightness</dt><dd>顏色的深淺。0% 為黑色，100% 為白色。</dd></dl></section>
+  <section class="panel"><h2>色彩模型</h2><dl><dt>HEX</dt><dd>以六位十六進位數字記錄紅、綠、藍，例如 #405B50。</dd><dt>RGB</dt><dd>用 0–255 的紅、綠、藍通道表示顏色。</dd><dt>HSL</dt><dd>以色相角度、飽和度百分比與明度百分比表示顏色，方便調整配色。</dd></dl></section>
+  <section class="panel"><h2>色環與配色理論</h2><dl><dt>單色配色</dt><dd>固定色相，改變明度和飽和度，呈現一致的風格。</dd><dt>類似色</dt><dd>選擇相鄰色相，例如基準色的 ±30°，通常較柔和。</dd><dt>互補色</dt><dd>選擇相隔 180° 的色相，形成鮮明對比。</dd><dt>分裂互補色</dt><dd>搭配基準色與其互補色兩側（150°、210°）。</dd><dt>三角色</dt><dd>使用相隔 120° 的三個色相。</dd><dt>四方配色</dt><dd>四種色相以 90° 平均分布。</dd><dt>矩形配色</dt><dd>使用兩組互補色，例如 0°、60°、180°、240°。</dd></dl></section>
+  <section class="panel"><h2>比例與網頁應用</h2><dl><dt>60–30–10</dt><dd>主色約 60%、輔助色約 30%、強調色約 10%。可依內容調整，並非絕對美感公式。</dd><dt>主色、輔助色與強調色</dt><dd>主色適合背景等大區域；輔助色可用於導覽或卡片；強調色適合按鈕、連結與重要資訊。</dd><dt>冷暖色</dt><dd>紅、橙、黃常給人溫暖活潑的感受；藍、綠常給人沉靜清爽的感受。實際感受也取決於明度、飽和度及使用情境。</dd><dt>閱讀性</dt><dd>配色除了美感，也應讓文字和背景有足夠的區別。比例長條圖呈現設計意圖，不代表網頁實際像素占比。</dd></dl></section>
+  <a class="back-link" href="#studio">← 返回配色工作台</a>
+</main>
+</body>
+</html>
