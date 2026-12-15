@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>品牌網站即時預覽</title>
+  <style>
+    :root {
+      --bg: #EAE5DA;
+      --surface: #FFFFFF;
+      --border: #D0D5D2;
+      --text: #202522;
+      --muted: #5B6660;
+      --primary: #405B50;
+      --accent: #BF9163;
+      --accent-text: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .2s, color .2s;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 6%;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo {
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .hero {
+      padding: 56px 6%;
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 4vw, 40px);
+      line-height: 1.25;
+      color: var(--text);
+    }
+    p {
+      margin: 0 0 20px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 650;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-accent {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+    .showcase {
+      background: var(--primary);
+      color: var(--surface);
+      border-radius: 16px;
+      padding: 28px;
+      display: grid;
+      gap: 14px;
+    }
+    .showcase strong { font-size: 24px; }
+    .cards {
+      padding: 0 6% 48px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      color: var(--primary);
+      font-size: 16px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13px;
+    }
+    @media (max-width: 680px) {
+      .hero { grid-template-columns: 1fr; padding: 32px 6%; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><span class="dot"></span>ATELIER NORD</div>
+    <nav><span>產品系列</span><span>設計理念</span><span>門市據點</span></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="badge">2026 春夏色彩企劃</span>
+      <h1>讓空間與品牌回歸純粹的色彩比例</h1>
+      <p>透過主色、輔助色與強調色的層次分配，建立清晰且具記憶點的視覺識別系統。</p>
+      <div class="actions">
+        <button class="btn btn-accent">立即探索系列</button>
+        <button class="btn btn-outline">閱讀設計誌</button>
+      </div>
+    </div>
+    <div class="showcase">
+      <span>品牌主色識別卡</span>
+      <strong>60 · 30 · 10</strong>
+      <span style="opacity:.85;font-size:13px">主背景 × 結構色 × 視覺焦點</span>
+    </div>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <h3>主色空間感</h3>
+      <p>大面積背景決定整體氛圍與閱讀舒適度。</p>
+    </div>
+    <div class="card">
+      <h3>輔助色層次</h3>
+      <p>用於導覽、卡片與標題，建立資訊結構。</p>
+    </div>
+    <div class="card">
+      <h3>強調色焦點</h3>
+      <p>引導使用者點擊主要行動按鈕與關鍵提示。</p>
+    </div>
+  </section>
+
+  <script>
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || data.type !== 'color-studio:update' || !data.roles) return;
+      const root = document.documentElement.style;
+      const r = data.roles;
+      root.setProperty('--bg', r.bg);
+      root.setProperty('--surface', r.surface);
+      root.setProperty('--border', r.border);
+      root.setProperty('--text', r.text);
+      root.setProperty('--muted', r.muted);
+      root.setProperty('--primary', r.primary);
+      root.setProperty('--accent', r.accent);
+      root.setProperty('--accent-text', r.accentText);
+    });
+  </script>
+</body>
+</html>
