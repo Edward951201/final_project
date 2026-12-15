@@ -1,0 +1,1342 @@
+(() => {
+  'use strict';
+
+  const MAX_COLORS = 6;
+  const MIN_COLORS = 2;
+  const MAX_HISTORY = 50;
+
+  const DEFAULT_PALETTE = [
+    { hex: '#EAE5DA', locked: false, ratio: 60 },
+    { hex: '#405B50', locked: false, ratio: 30 },
+    { hex: '#BF9163', locked: false, ratio: 10 },
+  ];
+
+  const DEVICE_SIZES = {
+    desktop: { width: 1280, height: 760, label: '電腦' },
+    tablet: { width: 768, height: 860, label: '平板' },
+    mobile: { width: 375, height: 740, label: '手機' },
+  };
+
+  const SCHEME_LABELS = {
+    random: '隨機配色',
+    mono: '單色配色',
+    analogous: '類似色',
+    complement: '互補色',
+    split: '分裂互補色',
+    triad: '三角色',
+    square: '四方配色',
+    rectangle: '矩形配色',
+  };
+
+  const ROLE_GROUPS = [
+    {
+      title: '背景與區塊',
+      items: [
+        { key: 'bg', label: '頁面背景' },
+        { key: 'surface', label: '卡片表面' },
+        { key: 'border', label: '邊框分隔' },
+      ],
+    },
+    {
+      title: '文字與品牌',
+      items: [
+        { key: 'text', label: '主要文字' },
+        { key: 'muted', label: '次要文字' },
+        { key: 'primary', label: '品牌主色' },
+        { key: 'accent', label: '強調按鈕' },
+        { key: 'accentText', label: '按鈕文字' },
+      ],
+    },
+  ];
+
+  // ---------- 色彩轉換與計算工具 ----------
+  const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+
+  function normalizeHex(input) {
+    if (typeof input !== 'string') return null;
+    let raw = input.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+      raw = raw.split('').map((c) => c + c).join('');
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+    return `#${raw.toUpperCase()}`;
+  }
+
+  function hexToRgb(hex) {
+    const norm = normalizeHex(hex);
+    if (!norm) return null;
+    const num = parseInt(norm.slice(1), 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255,
+    };
+  }
+
+  function rgbToHex(r, g, b) {
+    const toHex = (n) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = clamp(r, 0, 255) / 255;
+    const gn = clamp(g, 0, 255) / 255;
+    const bn = clamp(b, 0, 255) / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case rn:
+          h = (gn - bn) / d + (gn < bn ? 6 : 0);
+          break;
+        case gn:
+          h = (bn - rn) / d + 2;
+          break;
+        case bn:
+          h = (rn - gn) / d + 4;
+          break;
+      }
+      h *= 60;
+    }
+
+    return {
+      h: Math.round(h) % 360,
+      s: Math.round(s * 100),
+      l: Math.round(l * 100),
+    };
+  }
+
+  function hslToRgb(h, s, l) {
+    const hn = (((h % 360) + 360) % 360) / 360;
+    const sn = clamp(s, 0, 100) / 100;
+    const ln = clamp(l, 0, 100) / 100;
+
+    if (sn === 0) {
+      const v = Math.round(ln * 255);
+      return { r: v, g: v, b: v };
+    }
+
+    const hue2rgb = (p, q, t) => {
+      let tn = t;
+      if (tn < 0) tn += 1;
+      if (tn > 1) tn -= 1;
+      if (tn < 1 / 6) return p + (q - p) * 6 * tn;
+      if (tn < 1 / 2) return q;
+      if (tn < 2 / 3) return p + (q - p) * (2 / 3 - tn) * 6;
+      return p;
+    };
+
+    const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+    const p = 2 * ln - q;
+
+    return {
+      r: Math.round(hue2rgb(p, q, hn + 1 / 3) * 255),
+      g: Math.round(hue2rgb(p, q, hn) * 255),
+      b: Math.round(hue2rgb(p, q, hn - 1 / 3) * 255),
+    };
+  }
+
+  function hslToHex(h, s, l) {
+    const { r, g, b } = hslToRgb(h, s, l);
+    return rgbToHex(r, g, b);
+  }
+
+  function getLuminance(hex) {
+    const rgb = hexToRgb(hex) || { r: 0, g: 0, b: 0 };
+    const channel = (v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
+  }
+
+  function getContrast(hex1, hex2) {
+    const l1 = getLuminance(hex1);
+    const l2 = getLuminance(hex2);
+    const lighter = Math.max(l1, l2);
+    const darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function readableTextOn(bgHex) {
+    return getContrast(bgHex, '#181C1A') >= getContrast(bgHex, '#FFFFFF') ? '#181C1A' : '#FFFFFF';
+  }
+
+  function createColorItem(hex, locked = false, ratio = 0) {
+    const norm = normalizeHex(hex) || '#405B50';
+    const rgb = hexToRgb(norm);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    return {
+      id: `c_${Math.random().toString(36).slice(2, 9)}`,
+      hex: norm,
+      h: hsl.h,
+      s: hsl.s,
+      l: hsl.l,
+      locked,
+      ratio,
+    };
+  }
+
+  // ---------- 應用程式狀態 ----------
+  const state = {
+    colors: DEFAULT_PALETTE.map((c) => createColorItem(c.hex, c.locked, c.ratio)),
+    activeIndex: 0,
+    baseIndex: 1,
+    scheme: 'triad',
+    ratioMode: 'auto', // 'auto' | 'manual'
+    preset: '60-30-10',
+    device: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+    linkMode: 'linked', // 'independent' | 'linked'
+    roles: {
+      bg: 0,
+      surface: 0,
+      border: 1,
+      text: 1,
+      muted: 1,
+      primary: 1,
+      accent: 2,
+      accentText: 0,
+    },
+    dark: false,
+  };
+
+  let history = [];
+  let historyIndex = -1;
+  let previewReady = false;
+  let fallbackInjected = false;
+
+  // ---------- DOM 參照 ----------
+  const els = {
+    studioLink: document.getElementById('studioLink'),
+    learnLink: document.getElementById('learnLink'),
+    studio: document.getElementById('studio'),
+    learn: document.getElementById('learn'),
+    undo: document.getElementById('undo'),
+    redo: document.getElementById('redo'),
+    reset: document.getElementById('reset'),
+    theme: document.getElementById('theme'),
+    count: document.getElementById('count'),
+    palette: document.getElementById('palette'),
+    add: document.getElementById('add'),
+    base: document.getElementById('base'),
+    scheme: document.getElementById('scheme'),
+    generate: document.getElementById('generate'),
+    generationMessage: document.getElementById('generationMessage'),
+    editorLabel: document.getElementById('editorLabel'),
+    wheel: document.getElementById('wheel'),
+    wheelCenter: document.getElementById('wheelCenter'),
+    wheelDot: document.getElementById('wheelDot'),
+    picker: document.getElementById('picker'),
+    hex: document.getElementById('hex'),
+    colorError: document.getElementById('colorError'),
+    r: document.getElementById('r'),
+    g: document.getElementById('g'),
+    b: document.getElementById('b'),
+    h: document.getElementById('h'),
+    s: document.getElementById('s'),
+    l: document.getElementById('l'),
+    sat: document.getElementById('sat'),
+    satValue: document.getElementById('satValue'),
+    light: document.getElementById('light'),
+    lightValue: document.getElementById('lightValue'),
+    ratioMode: document.getElementById('ratioMode'),
+    ratioBar: document.getElementById('ratioBar'),
+    preset: document.getElementById('preset'),
+    sum: document.getElementById('sum'),
+    ratioMessage: document.getElementById('ratioMessage'),
+    deviceSize: document.getElementById('deviceSize'),
+    device: document.getElementById('device'),
+    linkMode: document.getElementById('linkMode'),
+    linkHint: document.getElementById('linkHint'),
+    frameArea: document.getElementById('frameArea'),
+    frameShell: document.getElementById('frameShell'),
+    preview: document.getElementById('preview'),
+    autoRoles: document.getElementById('autoRoles'),
+    roles: document.getElementById('roles'),
+    values: document.getElementById('values'),
+  };
+
+  // ---------- 歷史紀錄 (Undo / Redo) ----------
+  function snapshot() {
+    return JSON.stringify({
+      colors: state.colors,
+      activeIndex: state.activeIndex,
+      baseIndex: state.baseIndex,
+      scheme: state.scheme,
+      ratioMode: state.ratioMode,
+      preset: state.preset,
+      linkMode: state.linkMode,
+      roles: state.roles,
+    });
+  }
+
+  function pushHistory() {
+    const snap = snapshot();
+    if (history[historyIndex] === snap) return;
+    history = history.slice(0, historyIndex + 1);
+    history.push(snap);
+    if (history.length > MAX_HISTORY) history.shift();
+    historyIndex = history.length - 1;
+    updateHistoryButtons();
+  }
+
+  function restoreSnapshot(snap) {
+    const data = JSON.parse(snap);
+    state.colors = data.colors;
+    state.activeIndex = clamp(data.activeIndex, 0, state.colors.length - 1);
+    state.baseIndex = clamp(data.baseIndex, 0, state.colors.length - 1);
+    state.scheme = data.scheme;
+    state.ratioMode = data.ratioMode;
+    state.preset = data.preset;
+    state.linkMode = data.linkMode;
+    state.roles = data.roles;
+    els.colorError.textContent = '';
+    renderAll();
+  }
+
+  function undo() {
+    if (historyIndex <= 0) return;
+    historyIndex -= 1;
+    restoreSnapshot(history[historyIndex]);
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (historyIndex >= history.length - 1) return;
+    historyIndex += 1;
+    restoreSnapshot(history[historyIndex]);
+    updateHistoryButtons();
+  }
+
+  function updateHistoryButtons() {
+    els.undo.disabled = historyIndex <= 0;
+    els.redo.disabled = historyIndex >= history.length - 1;
+  }
+
+  // ---------- 比例計算邏輯 ----------
+  function getPresetRatios(count, presetKey) {
+    if (presetKey === 'equal') {
+      const base = Math.floor(100 / count);
+      const rem = 100 - base * count;
+      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
+    }
+
+    const patterns = {
+      '60-30-10': [60, 30, 10],
+      '50-35-15': [50, 35, 15],
+      '70-20-10': [70, 20, 10],
+    };
+
+    const basePattern = patterns[presetKey] || patterns['60-30-10'];
+    if (count === 2) return [70, 30];
+    if (count === 3) return [...basePattern];
+
+    // 若顏色超過 3 色，將第 3 個比例均分給其餘輔助/強調色
+    const extraCount = count - 2;
+    const pool = basePattern[2];
+    const each = Math.max(1, Math.floor(pool / extraCount));
+    const arr = [basePattern[0], basePattern[1]];
+    let used = basePattern[0] + basePattern[1];
+    for (let i = 0; i < extraCount; i++) {
+      if (i === extraCount - 1) {
+        arr.push(Math.max(1, 100 - used));
+      } else {
+        arr.push(each);
+        used += each;
+      }
+    }
+    const diff = 100 - arr.reduce((a, b) => a + b, 0);
+    arr[0] += diff;
+    return arr;
+  }
+
+  function applyPreset(presetKey) {
+    state.preset = presetKey;
+    if (presetKey === 'custom') return;
+    const ratios = getPresetRatios(state.colors.length, presetKey);
+    state.colors.forEach((c, i) => {
+      c.ratio = ratios[i] ?? 0;
+    });
+  }
+
+  function setAutoRatio(changedIndex, newValue) {
+    const val = clamp(Math.round(newValue), 0, 100);
+    const others = state.colors
+      .map((c, idx) => ({ c, idx }))
+      .filter(({ idx }) => idx !== changedIndex);
+
+    state.colors[changedIndex].ratio = val;
+    const remaining = 100 - val;
+
+    if (others.length === 0) {
+      state.colors[changedIndex].ratio = 100;
+      return;
+    }
+
+    const otherSum = others.reduce((sum, item) => sum + item.c.ratio, 0);
+    if (otherSum === 0) {
+      const even = Math.floor(remaining / others.length);
+      let rem = remaining - even * others.length;
+      others.forEach(({ c }) => {
+        c.ratio = even + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem -= 1;
+      });
+    } else {
+      let distributed = 0;
+      others.forEach(({ c }, i) => {
+        if (i === others.length - 1) {
+          c.ratio = Math.max(0, remaining - distributed);
+        } else {
+          const share = Math.round((c.ratio / otherSum) * remaining);
+          c.ratio = share;
+          distributed += share;
+        }
+      });
+    }
+    state.preset = 'custom';
+  }
+
+  function getNormalizedRatios() {
+    const total = state.colors.reduce((sum, c) => sum + (Number(c.ratio) || 0), 0);
+    if (total <= 0) {
+      const even = 100 / state.colors.length;
+      return state.colors.map(() => even);
+    }
+    return state.colors.map((c) => ((Number(c.ratio) || 0) / total) * 100);
+  }
+
+  // ---------- 自動配色演算法 ----------
+  function generatePalette() {
+    const baseColor = state.colors[state.baseIndex] || state.colors[0];
+    const baseH = baseColor.h;
+    const baseS = clamp(baseColor.s || 45, 25, 85);
+    const baseL = clamp(baseColor.l || 48, 25, 72);
+    const scheme = state.scheme;
+    const n = state.colors.length;
+
+    const candidates = [];
+
+    if (scheme === 'random') {
+      const startH = Math.floor(Math.random() * 360);
+      for (let i = 0; i < n; i++) {
+        const h = (startH + i * Math.round(360 / n) + Math.floor(Math.random() * 24 - 12) + 360) % 360;
+        const s = i === 0 ? Math.floor(Math.random() * 20 + 12) : Math.floor(Math.random() * 45 + 35);
+        const l = i === 0 ? Math.floor(Math.random() * 14 + 82) : Math.floor(Math.random() * 42 + 28);
+        candidates.push({ h, s, l });
+      }
+    } else if (scheme === 'mono') {
+      for (let i = 0; i < n; i++) {
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        const l = Math.round(88 - t * 62);
+        const s = clamp(Math.round(baseS * (0.45 + t * 0.65)), 12, 90);
+        candidates.push({ h: baseH, s, l });
+      }
+    } else {
+      const hueOffsets = {
+        analogous: [0, -30, 30, -60, 60, 15],
+        complement: [0, 180, 0, 180, 15, 195],
+        split: [0, 150, 210, 30, 180, 330],
+        triad: [0, 120, 240, 60, 180, 300],
+        square: [0, 90, 180, 270, 45, 225],
+        rectangle: [0, 60, 180, 240, 120, 300],
+      }[scheme] || [0, 120, 240];
+
+      for (let i = 0; i < n; i++) {
+        const offset = hueOffsets[i % hueOffsets.length];
+        const cycle = Math.floor(i / hueOffsets.length);
+        const h = (baseH + offset + 360) % 360;
+        const s = clamp(baseS + (i % 2 === 0 ? -8 : 10) - cycle * 12, 18, 92);
+        const l = clamp(
+          i === 0 ? Math.max(baseL, 84) : baseL + (i % 3 === 1 ? -12 : 10) - cycle * 14,
+          18,
+          92
+        );
+        candidates.push({ h, s, l });
+      }
+    }
+
+    let lockedCount = 0;
+    state.colors.forEach((c, idx) => {
+      if (c.locked) {
+        lockedCount += 1;
+        return;
+      }
+      const next = candidates[idx];
+      c.h = next.h;
+      c.s = next.s;
+      c.l = next.l;
+      c.hex = hslToHex(next.h, next.s, next.l);
+    });
+
+    if (state.linkMode === 'linked') {
+      assignRolesByRatio();
+    }
+
+    const label = SCHEME_LABELS[scheme] || scheme;
+    els.generationMessage.textContent =
+      lockedCount > 0
+        ? `已保留 ${lockedCount} 個鎖定顏色，並依「${label}」更新其餘配色。`
+        : `已依「${label}」產生新配色。`;
+
+    pushHistory();
+    renderAll();
+  }
+
+  // ---------- 元素角色自動對應 ----------
+  function assignRolesSmart() {
+    const n = state.colors.length;
+    const byLumDesc = state.colors
+      .map((c, idx) => ({ idx, lum: getLuminance(c.hex), sat: c.s, ratio: c.ratio }))
+      .sort((a, b) => b.lum - a.lum);
+
+    const lightest = byLumDesc[0].idx;
+    const darkest = byLumDesc[n - 1].idx;
+
+    const bySatDesc = [...byLumDesc].sort((a, b) => b.sat - a.sat);
+    const mostVibrant = bySatDesc.find((x) => x.idx !== lightest)?.idx ?? bySatDesc[0].idx;
+    const secondary =
+      byLumDesc.find((x) => x.idx !== lightest && x.idx !== darkest)?.idx ?? darkest;
+
+    state.roles.bg = lightest;
+    state.roles.surface = lightest;
+    state.roles.text = darkest;
+    state.roles.muted = secondary;
+    state.roles.border = secondary;
+    state.roles.primary = secondary;
+    state.roles.accent = mostVibrant;
+
+    // 挑選與按鈕背景對比度最高的色票作為按鈕文字
+    const accentHex = state.colors[mostVibrant].hex;
+    let bestTextIdx = lightest;
+    let bestContrast = -1;
+    state.colors.forEach((c, idx) => {
+      const contrast = getContrast(accentHex, c.hex);
+      if (contrast > bestContrast) {
+        bestContrast = contrast;
+        bestTextIdx = idx;
+      }
+    });
+    state.roles.accentText = bestTextIdx;
+  }
+
+  function assignRolesByRatio() {
+    const n = state.colors.length;
+    const ranked = state.colors
+      .map((c, idx) => ({ idx, ratio: c.ratio, lum: getLuminance(c.hex) }))
+      .sort((a, b) => b.ratio - a.ratio);
+
+    const primaryBg = ranked[0].idx;
+    const secondary = ranked[1] ? ranked[1].idx : primaryBg;
+    const accent = ranked[ranked.length - 1].idx;
+
+    // 確保文字與背景有足夠對比
+    const bgHex = state.colors[primaryBg].hex;
+    let textIdx = secondary;
+    let maxBgContrast = -1;
+    state.colors.forEach((c, idx) => {
+      const contrast = getContrast(bgHex, c.hex);
+      if (contrast > maxBgContrast) {
+        maxBgContrast = contrast;
+        textIdx = idx;
+      }
+    });
+
+    const accentHex = state.colors[accent].hex;
+    let accentTextIdx = primaryBg;
+    let maxAccentContrast = -1;
+    state.colors.forEach((c, idx) => {
+      const contrast = getContrast(accentHex, c.hex);
+      if (contrast > maxAccentContrast) {
+        maxAccentContrast = contrast;
+        accentTextIdx = idx;
+      }
+    });
+
+    state.roles = {
+      bg: primaryBg,
+      surface: n >= 4 ? ranked[2].idx : primaryBg,
+      border: secondary,
+      text: textIdx,
+      muted: secondary,
+      primary: secondary,
+      accent: accent,
+      accentText: accentTextIdx,
+    };
+  }
+
+  function clampRoleIndices() {
+    const maxIdx = state.colors.length - 1;
+    Object.keys(state.roles).forEach((key) => {
+      state.roles[key] = clamp(state.roles[key] ?? 0, 0, maxIdx);
+    });
+  }
+
+  // ---------- 畫面渲染函式 ----------
+  function renderPalette() {
+    els.count.textContent = `${state.colors.length} / ${MAX_COLORS} 色`;
+    els.add.disabled = state.colors.length >= MAX_COLORS;
+
+    els.palette.innerHTML = '';
+    state.colors.forEach((color, idx) => {
+      const row = document.createElement('div');
+      row.className = `color-row${idx === state.activeIndex ? ' active' : ''}`;
+
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'swatch';
+      swatch.style.background = color.hex;
+      swatch.setAttribute('aria-label', `選擇顏色 ${idx + 1} (${color.hex})`);
+      swatch.addEventListener('click', () => {
+        state.activeIndex = idx;
+        els.colorError.textContent = '';
+        renderAll();
+      });
+
+      const nameBtn = document.createElement('button');
+      nameBtn.type = 'button';
+      nameBtn.className = 'color-name';
+      nameBtn.innerHTML = `顏色 ${idx + 1}<small>${color.hex} · ${color.ratio}%</small>`;
+      nameBtn.addEventListener('click', () => {
+        state.activeIndex = idx;
+        els.colorError.textContent = '';
+        renderAll();
+      });
+
+      const pctInput = document.createElement('input');
+      pctInput.type = 'number';
+      pctInput.className = 'pct';
+      pctInput.min = '0';
+      pctInput.max = '100';
+      pctInput.step = '1';
+      pctInput.value = String(color.ratio);
+      pctInput.setAttribute('aria-label', `顏色 ${idx + 1} 比例百分比`);
+      pctInput.addEventListener('change', () => {
+        const val = clamp(Math.round(Number(pctInput.value) || 0), 0, 100);
+        if (state.ratioMode === 'auto') {
+          setAutoRatio(idx, val);
+        } else {
+          state.colors[idx].ratio = val;
+          state.preset = 'custom';
+        }
+        if (state.linkMode === 'linked') assignRolesByRatio();
+        pushHistory();
+        renderAll();
+      });
+
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'mini';
+      lockBtn.setAttribute('aria-pressed', String(color.locked));
+      lockBtn.title = color.locked ? '解除鎖定' : '鎖定顏色';
+      lockBtn.setAttribute('aria-label', lockBtn.title);
+      lockBtn.textContent = color.locked ? '🔒' : '🔓';
+      lockBtn.addEventListener('click', () => {
+        color.locked = !color.locked;
+        pushHistory();
+        renderPalette();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini';
+      delBtn.title = '刪除顏色';
+      delBtn.setAttribute('aria-label', `刪除顏色 ${idx + 1}`);
+      delBtn.textContent = '×';
+      delBtn.disabled = state.colors.length <= MIN_COLORS;
+      delBtn.addEventListener('click', () => {
+        if (state.colors.length <= MIN_COLORS) return;
+        state.colors.splice(idx, 1);
+        state.activeIndex = clamp(state.activeIndex, 0, state.colors.length - 1);
+        state.baseIndex = clamp(state.baseIndex, 0, state.colors.length - 1);
+        if (state.ratioMode === 'auto') {
+          if (state.preset !== 'custom') {
+            applyPreset(state.preset);
+          } else {
+            setAutoRatio(0, state.colors[0].ratio);
+          }
+        }
+        clampRoleIndices();
+        if (state.linkMode === 'linked') assignRolesByRatio();
+        pushHistory();
+        renderAll();
+      });
+
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.className = 'row-range';
+      range.min = '0';
+      range.max = '100';
+      range.value = String(color.ratio);
+      range.setAttribute('aria-label', `調整顏色 ${idx + 1} 比例滑桿`);
+      range.addEventListener('input', () => {
+        const val = Number(range.value);
+        if (state.ratioMode === 'auto') {
+          setAutoRatio(idx, val);
+        } else {
+          state.colors[idx].ratio = val;
+          state.preset = 'custom';
+        }
+        if (state.linkMode === 'linked') assignRolesByRatio();
+        renderRatios();
+        renderValues();
+        updatePreview();
+        // 同步更新同列數字與文字而不重建正在拖曳的滑桿
+        els.palette.querySelectorAll('.color-row').forEach((rEl, rIdx) => {
+          const c = state.colors[rIdx];
+          if (!c) return;
+          rEl.querySelector('.color-name small').textContent = `${c.hex} · ${c.ratio}%`;
+          rEl.querySelector('.pct').value = String(c.ratio);
+          if (rIdx !== idx) rEl.querySelector('.row-range').value = String(c.ratio);
+        });
+      });
+      range.addEventListener('change', () => {
+        pushHistory();
+        renderRoles();
+      });
+
+      row.append(swatch, nameBtn, pctInput, lockBtn, delBtn, range);
+      els.palette.appendChild(row);
+    });
+  }
+
+  function renderBaseSelect() {
+    els.base.innerHTML = '';
+    state.colors.forEach((c, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `顏色 ${idx + 1} (${c.hex})`;
+      els.base.appendChild(opt);
+    });
+    state.baseIndex = clamp(state.baseIndex, 0, state.colors.length - 1);
+    els.base.value = String(state.baseIndex);
+    els.scheme.value = state.scheme;
+  }
+
+  function renderEditor() {
+    const active = state.colors[state.activeIndex] || state.colors[0];
+    const rgb = hexToRgb(active.hex);
+
+    els.editorLabel.textContent = `顏色 ${state.activeIndex + 1} · ${active.hex}`;
+    els.wheelCenter.style.background = active.hex;
+    els.picker.value = active.hex;
+    if (document.activeElement !== els.hex) {
+      els.hex.value = active.hex;
+    }
+
+    // 更新色環指示點位置（0° 在正上方，順時針增加，軌道半徑 40.5%）
+    const rad = (active.h * Math.PI) / 180;
+    const trackRadius = 40.5;
+    const dotX = 50 + trackRadius * Math.sin(rad);
+    const dotY = 50 - trackRadius * Math.cos(rad);
+    els.wheelDot.style.left = `${dotX}%`;
+    els.wheelDot.style.top = `${dotY}%`;
+    els.wheel.setAttribute('aria-valuenow', String(active.h));
+
+    els.r.value = String(rgb.r);
+    els.g.value = String(rgb.g);
+    els.b.value = String(rgb.b);
+
+    els.h.value = String(active.h);
+    els.s.value = String(active.s);
+    els.l.value = String(active.l);
+
+    els.sat.value = String(active.s);
+    els.satValue.textContent = `${active.s}%`;
+    els.light.value = String(active.l);
+    els.lightValue.textContent = `${active.l}%`;
+  }
+
+  function renderRatios() {
+    els.ratioMode.querySelectorAll('button').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.ratioMode));
+    });
+
+    // 更新預設比例選單
+    const presetOptions = [
+      { value: '60-30-10', label: '60–30–10 經典比例' },
+      { value: '50-35-15', label: '50–35–15 均衡比例' },
+      { value: '70-20-10', label: '70–20–10 主色突出' },
+      { value: 'equal', label: '平均分配' },
+      { value: 'custom', label: '自訂比例' },
+    ];
+    els.preset.innerHTML = '';
+    presetOptions.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.value;
+      opt.textContent = p.label;
+      els.preset.appendChild(opt);
+    });
+    els.preset.value = state.preset;
+
+    // 比例長條圖
+    const total = state.colors.reduce((acc, c) => acc + (Number(c.ratio) || 0), 0);
+    const normalized = getNormalizedRatios();
+
+    els.ratioBar.innerHTML = '';
+    state.colors.forEach((c, idx) => {
+      const seg = document.createElement('div');
+      seg.className = 'ratio-segment';
+      const widthPct = normalized[idx];
+      seg.style.width = `${widthPct}%`;
+      seg.style.background = c.hex;
+      seg.style.color = readableTextOn(c.hex);
+      seg.title = `顏色 ${idx + 1} (${c.hex})：${c.ratio}%`;
+      if (widthPct >= 9) {
+        seg.textContent = `${c.ratio}%`;
+      }
+      els.ratioBar.appendChild(seg);
+    });
+
+    els.sum.textContent = `總計：${total}%`;
+    const isValid = total === 100;
+    els.sum.classList.toggle('invalid', !isValid);
+
+    if (state.ratioMode === 'manual' && !isValid) {
+      els.ratioMessage.textContent =
+        total < 100
+          ? `手動模式目前總和為 ${total}%，還差 ${100 - total}% 達到 100%。`
+          : `手動模式目前總和為 ${total}%，超出 ${total - 100}%。`;
+    } else if (state.ratioMode === 'auto') {
+      els.ratioMessage.textContent = '自動分配模式：調整任一顏色時，其餘顏色會自動按比例平衡至 100%。';
+    } else {
+      els.ratioMessage.textContent = '手動輸入模式：可自由設定各色百分比。';
+    }
+  }
+
+  function renderRoles() {
+    els.roles.innerHTML = '';
+    ROLE_GROUPS.forEach((group) => {
+      const box = document.createElement('div');
+      box.className = 'role-group';
+
+      const heading = document.createElement('h3');
+      heading.textContent = group.title;
+      box.appendChild(heading);
+
+      group.items.forEach(({ key, label }) => {
+        const rowLabel = document.createElement('label');
+        rowLabel.textContent = label;
+
+        const select = document.createElement('select');
+        select.dataset.role = key;
+        state.colors.forEach((c, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = `顏色 ${idx + 1} (${c.hex})`;
+          select.appendChild(opt);
+        });
+        select.value = String(clamp(state.roles[key] ?? 0, 0, state.colors.length - 1));
+
+        select.addEventListener('change', () => {
+          state.roles[key] = Number(select.value);
+          if (state.linkMode === 'linked') {
+            state.linkMode = 'independent';
+            renderPreviewControls();
+          }
+          pushHistory();
+          updatePreview();
+        });
+
+        rowLabel.appendChild(select);
+        box.appendChild(rowLabel);
+      });
+
+      els.roles.appendChild(box);
+    });
+  }
+
+  function renderValues() {
+    els.values.innerHTML = '';
+    state.colors.forEach((c, idx) => {
+      const rgb = hexToRgb(c.hex);
+      const card = document.createElement('div');
+      card.className = 'value-card';
+
+      const sample = document.createElement('div');
+      sample.className = 'sample';
+      sample.style.background = c.hex;
+      sample.title = '點擊複製 HEX 色碼';
+      sample.style.cursor = 'pointer';
+
+      const details = document.createElement('div');
+      details.className = 'details';
+      details.innerHTML = `
+        <strong>${c.hex}</strong>
+        <span>RGB(${rgb.r}, ${rgb.g}, ${rgb.b})</span>
+        <span>HSL(${c.h}°, ${c.s}%, ${c.l}%)</span>
+        <span class="muted">顏色 ${idx + 1} · ${c.ratio}%</span>
+      `;
+
+      card.addEventListener('click', () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(c.hex).catch(() => {});
+        }
+        const strong = details.querySelector('strong');
+        strong.textContent = '已複製！';
+        setTimeout(() => {
+          strong.textContent = c.hex;
+        }, 900);
+      });
+
+      card.append(sample, details);
+      els.values.appendChild(card);
+    });
+  }
+
+  function renderPreviewControls() {
+    els.device.querySelectorAll('button').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.device === state.device));
+    });
+
+    els.linkMode.querySelectorAll('button').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.link === state.linkMode));
+    });
+
+    els.linkHint.textContent =
+      state.linkMode === 'linked'
+        ? '依顏色比例自動對應主色、輔助色與強調色'
+        : '各網頁元素可獨立指定配色，不受比例變動覆蓋';
+
+    resizePreviewFrame();
+  }
+
+  function resizePreviewFrame() {
+    const spec = DEVICE_SIZES[state.device] || DEVICE_SIZES.desktop;
+    const style = getComputedStyle(els.frameArea);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const availW = Math.max(240, els.frameArea.clientWidth - padX);
+    const scale = Math.min(1, availW / spec.width);
+
+    els.preview.style.width = `${spec.width}px`;
+    els.preview.style.height = `${spec.height}px`;
+    els.preview.style.transform = `scale(${scale})`;
+
+    els.frameShell.style.width = `${Math.round(spec.width * scale)}px`;
+    els.frameShell.style.height = `${Math.round(spec.height * scale)}px`;
+
+    els.deviceSize.textContent = `${spec.width} × ${spec.height} px (${Math.round(scale * 100)}%)`;
+  }
+
+  function buildFallbackPreviewHTML() {
+    return `<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--bg:#EAE5DA;--surface:#FFFFFF;--border:#D0D5D2;--text:#202522;--muted:#5B6660;--primary:#405B50;--accent:#BF9163;--accent-text:#FFFFFF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+  header{display:flex;justify-content:space-between;align-items:center;padding:18px 6%;border-bottom:1px solid var(--border);background:var(--surface)}
+  .logo{font-weight:800;font-size:18px;color:var(--primary);display:flex;align-items:center;gap:8px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--accent)}
+  nav{display:flex;gap:20px;font-size:14px;color:var(--muted)}
+  .hero{padding:56px 6%;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface);border:1px solid var(--border);color:var(--primary);margin-bottom:12px}
+  h1{margin:0 0 12px;font-size:clamp(26px,4vw,40px);line-height:1.2;color:var(--text)}
+  p{margin:0 0 20px;line-height:1.7;color:var(--muted)}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{padding:11px 20px;border-radius:8px;border:1px solid transparent;font-weight:650;font-size:14px}
+  .btn-accent{background:var(--accent);color:var(--accent-text)}
+  .btn-outline{background:var(--surface);color:var(--primary);border-color:var(--border)}
+  .showcase{background:var(--primary);color:var(--surface);border-radius:16px;padding:28px;display:grid;gap:14px}
+  .showcase strong{font-size:22px}
+  .cards{padding:0 6% 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+  .card h3{margin:0 0 8px;color:var(--primary);font-size:16px}
+  .card p{margin:0;font-size:13px}
+  @media(max-width:680px){.hero{grid-template-columns:1fr;padding:32px 6%}nav{display:none}}
+</style>
+</head>
+<body>
+  <header><div class="logo"><span class="dot"></span>ATELIER NORD</div><nav><span>產品系列</span><span>設計理念</span><span>門市據點</span></nav></header>
+  <section class="hero">
+    <div>
+      <span class="badge">2026 春夏色彩企劃</span>
+      <h1>讓空間與品牌回歸純粹的色彩比例</h1>
+      <p>透過主色、輔助色與強調色的層次分配，建立清晰且具記憶點的視覺識別系統。</p>
+      <div class="actions"><button class="btn btn-accent">立即探索系列</button><button class="btn btn-outline">閱讀設計誌</button></div>
+    </div>
+    <div class="showcase"><span>品牌主色識別卡</span><strong>60 · 30 · 10</strong><span style="opacity:.85;font-size:13px">主背景 × 結構色 × 視覺焦點</span></div>
+  </section>
+  <section class="cards">
+    <div class="card"><h3>主色空間感</h3><p>大面積背景決定整體氛圍與閱讀舒適度。</p></div>
+    <div class="card"><h3>輔助色層次</h3><p>用於導覽、卡片與標題，建立資訊結構。</p></div>
+    <div class="card"><h3>強調色焦點</h3><p>引導使用者點擊主要行動按鈕與關鍵提示。</p></div>
+  </section>
+</body>
+</html>`;
+  }
+
+  function updatePreview() {
+    const getRoleHex = (key) => {
+      const idx = clamp(state.roles[key] ?? 0, 0, state.colors.length - 1);
+      return state.colors[idx].hex;
+    };
+
+    const roleColors = {
+      bg: getRoleHex('bg'),
+      surface: getRoleHex('surface'),
+      border: getRoleHex('border'),
+      text: getRoleHex('text'),
+      muted: getRoleHex('muted'),
+      primary: getRoleHex('primary'),
+      accent: getRoleHex('accent'),
+      accentText: getRoleHex('accentText'),
+    };
+
+    const payload = {
+      type: 'color-studio:update',
+      palette: state.colors.map((c) => ({ hex: c.hex, ratio: c.ratio, locked: c.locked })),
+      roles: roleColors,
+    };
+
+    try {
+      if (els.preview.contentWindow) {
+        els.preview.contentWindow.postMessage(payload, '*');
+      }
+      const doc = els.preview.contentDocument;
+      if (doc && doc.documentElement) {
+        const root = doc.documentElement.style;
+        root.setProperty('--bg', roleColors.bg);
+        root.setProperty('--surface', roleColors.surface);
+        root.setProperty('--border', roleColors.border);
+        root.setProperty('--text', roleColors.text);
+        root.setProperty('--muted', roleColors.muted);
+        root.setProperty('--primary', roleColors.primary);
+        root.setProperty('--accent', roleColors.accent);
+        root.setProperty('--accent-text', roleColors.accentText);
+        state.colors.forEach((c, i) => {
+          root.setProperty(`--color-${i + 1}`, c.hex);
+        });
+      }
+    } catch (_) {
+      // 忽略跨來源存取限制，仍保留 postMessage 通訊
+    }
+  }
+
+  function renderAll() {
+    renderPalette();
+    renderBaseSelect();
+    renderEditor();
+    renderRatios();
+    renderRoles();
+    renderValues();
+    renderPreviewControls();
+    updatePreview();
+  }
+
+  // ---------- 色彩編輯更新邏輯 ----------
+  function updateActiveColorFromHsl(h, s, l, commit = false) {
+    const active = state.colors[state.activeIndex];
+    active.h = ((Math.round(h) % 360) + 360) % 360;
+    active.s = clamp(Math.round(s), 0, 100);
+    active.l = clamp(Math.round(l), 0, 100);
+    active.hex = hslToHex(active.h, active.s, active.l);
+    els.colorError.textContent = '';
+
+    renderPalette();
+    renderBaseSelect();
+    renderEditor();
+    renderRatios();
+    renderRoles();
+    renderValues();
+    updatePreview();
+
+    if (commit) pushHistory();
+  }
+
+  function updateActiveColorFromRgb(r, g, b, commit = false) {
+    const active = state.colors[state.activeIndex];
+    const rn = clamp(Math.round(r), 0, 255);
+    const gn = clamp(Math.round(g), 0, 255);
+    const bn = clamp(Math.round(b), 0, 255);
+    const hsl = rgbToHsl(rn, gn, bn);
+    active.hex = rgbToHex(rn, gn, bn);
+    active.h = hsl.h;
+    active.s = hsl.s;
+    active.l = hsl.l;
+    els.colorError.textContent = '';
+
+    renderAll();
+    if (commit) pushHistory();
+  }
+
+  function updateActiveColorFromHex(rawHex, commit = true) {
+    const norm = normalizeHex(rawHex);
+    if (!norm) {
+      els.colorError.textContent = '請輸入有效的 3 位或 6 位 HEX 色碼（例如 #405B50）';
+      return false;
+    }
+    const rgb = hexToRgb(norm);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const active = state.colors[state.activeIndex];
+    active.hex = norm;
+    active.h = hsl.h;
+    active.s = hsl.s;
+    active.l = hsl.l;
+    els.colorError.textContent = '';
+
+    renderAll();
+    if (commit) pushHistory();
+    return true;
+  }
+
+  // ---------- 色環互動 ----------
+  function setHueFromPointer(clientX, clientY, commit = false) {
+    const rect = els.wheel.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    // 0° 在正上方 (0, -1)，順時針增加
+    let deg = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+    if (deg < 0) deg += 360;
+    const active = state.colors[state.activeIndex];
+    updateActiveColorFromHsl(deg, active.s, active.l, commit);
+  }
+
+  let draggingWheel = false;
+  els.wheel.addEventListener('pointerdown', (e) => {
+    draggingWheel = true;
+    els.wheel.setPointerCapture(e.pointerId);
+    setHueFromPointer(e.clientX, e.clientY, false);
+  });
+  els.wheel.addEventListener('pointermove', (e) => {
+    if (!draggingWheel) return;
+    setHueFromPointer(e.clientX, e.clientY, false);
+  });
+  els.wheel.addEventListener('pointerup', (e) => {
+    if (!draggingWheel) return;
+    draggingWheel = false;
+    setHueFromPointer(e.clientX, e.clientY, true);
+  });
+  els.wheel.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 10 : 1;
+    const active = state.colors[state.activeIndex];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      updateActiveColorFromHsl(active.h + step, active.s, active.l, true);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      updateActiveColorFromHsl(active.h - step, active.s, active.l, true);
+    }
+  });
+
+  // ---------- 導覽分頁切換 (#studio / #learn) ----------
+  function syncRoute() {
+    const isLearn = window.location.hash === '#learn';
+    els.studio.hidden = isLearn;
+    els.learn.hidden = !isLearn;
+    if (isLearn) {
+      els.learnLink.setAttribute('aria-current', 'page');
+      els.studioLink.removeAttribute('aria-current');
+    } else {
+      els.studioLink.setAttribute('aria-current', 'page');
+      els.learnLink.removeAttribute('aria-current');
+      resizePreviewFrame();
+    }
+  }
+
+  // ---------- 深色模式 ----------
+  function setDarkMode(isDark) {
+    state.dark = isDark;
+    document.body.classList.toggle('dark', isDark);
+    els.theme.setAttribute('aria-label', isDark ? '切換淺色模式' : '切換深色模式');
+    els.theme.innerHTML = isDark ? '☀ <span>淺色</span>' : '☾ <span>深色</span>';
+  }
+
+  // ---------- 事件綁定 ----------
+  window.addEventListener('hashchange', syncRoute);
+
+  els.theme.addEventListener('click', () => {
+    setDarkMode(!state.dark);
+  });
+
+  els.undo.addEventListener('click', undo);
+  els.redo.addEventListener('click', redo);
+
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  els.reset.addEventListener('click', () => {
+    state.colors = DEFAULT_PALETTE.map((c) => createColorItem(c.hex, c.locked, c.ratio));
+    state.activeIndex = 0;
+    state.baseIndex = 1;
+    state.scheme = 'triad';
+    state.ratioMode = 'auto';
+    state.preset = '60-30-10';
+    state.linkMode = 'linked';
+    assignRolesByRatio();
+    els.generationMessage.textContent = '已重設為預設配色。';
+    els.colorError.textContent = '';
+    pushHistory();
+    renderAll();
+  });
+
+  els.add.addEventListener('click', () => {
+    if (state.colors.length >= MAX_COLORS) return;
+    const last = state.colors[state.colors.length - 1];
+    const nextH = (last.h + 45) % 360;
+    const nextS = clamp(last.s + 8, 25, 85);
+    const nextL = clamp(last.l + (last.l > 55 ? -15 : 15), 22, 85);
+    state.colors.push(createColorItem(hslToHex(nextH, nextS, nextL), false, 0));
+    state.activeIndex = state.colors.length - 1;
+
+    if (state.ratioMode === 'auto') {
+      if (state.preset !== 'custom') {
+        applyPreset(state.preset);
+      } else {
+        setAutoRatio(state.activeIndex, 10);
+      }
+    }
+    if (state.linkMode === 'linked') assignRolesByRatio();
+    pushHistory();
+    renderAll();
+  });
+
+  els.base.addEventListener('change', () => {
+    state.baseIndex = Number(els.base.value);
+  });
+
+  els.scheme.addEventListener('change', () => {
+    state.scheme = els.scheme.value;
+  });
+
+  els.generate.addEventListener('click', generatePalette);
+
+  els.picker.addEventListener('input', () => {
+    updateActiveColorFromHex(els.picker.value, false);
+  });
+  els.picker.addEventListener('change', () => {
+    pushHistory();
+  });
+
+  els.hex.addEventListener('input', () => {
+    const norm = normalizeHex(els.hex.value);
+    if (norm) {
+      updateActiveColorFromHex(norm, false);
+    }
+  });
+  els.hex.addEventListener('change', () => {
+    updateActiveColorFromHex(els.hex.value, true);
+  });
+
+  [els.r, els.g, els.b].forEach((input) => {
+    input.addEventListener('change', () => {
+      updateActiveColorFromRgb(Number(els.r.value), Number(els.g.value), Number(els.b.value), true);
+    });
+  });
+
+  [els.h, els.s, els.l].forEach((input) => {
+    input.addEventListener('change', () => {
+      updateActiveColorFromHsl(Number(els.h.value), Number(els.s.value), Number(els.l.value), true);
+    });
+  });
+
+  els.sat.addEventListener('input', () => {
+    const active = state.colors[state.activeIndex];
+    updateActiveColorFromHsl(active.h, Number(els.sat.value), active.l, false);
+  });
+  els.sat.addEventListener('change', pushHistory);
+
+  els.light.addEventListener('input', () => {
+    const active = state.colors[state.activeIndex];
+    updateActiveColorFromHsl(active.h, active.s, Number(els.light.value), false);
+  });
+  els.light.addEventListener('change', pushHistory);
+
+  els.ratioMode.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    state.ratioMode = btn.dataset.mode;
+    if (state.ratioMode === 'auto') {
+      const total = state.colors.reduce((sum, c) => sum + c.ratio, 0);
+      if (total !== 100) {
+        setAutoRatio(0, state.colors[0].ratio);
+      }
+    }
+    pushHistory();
+    renderRatios();
+  });
+
+  els.preset.addEventListener('change', () => {
+    const val = els.preset.value;
+    if (val === 'custom') return;
+    state.ratioMode = 'auto';
+    applyPreset(val);
+    if (state.linkMode === 'linked') assignRolesByRatio();
+    pushHistory();
+    renderAll();
+  });
+
+  els.device.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-device]');
+    if (!btn) return;
+    state.device = btn.dataset.device;
+    renderPreviewControls();
+  });
+
+  els.linkMode.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-link]');
+    if (!btn) return;
+    state.linkMode = btn.dataset.link;
+    if (state.linkMode === 'linked') {
+      assignRolesByRatio();
+    }
+    pushHistory();
+    renderAll();
+  });
+
+  els.autoRoles.addEventListener('click', () => {
+    assignRolesSmart();
+    pushHistory();
+    renderRoles();
+    updatePreview();
+  });
+
+  els.preview.addEventListener('load', () => {
+    previewReady = true;
+    try {
+      const bodyText = els.preview.contentDocument?.body?.innerText?.trim();
+      if (!bodyText && !fallbackInjected) {
+        fallbackInjected = true;
+        els.preview.srcdoc = buildFallbackPreviewHTML();
+        return;
+      }
+    } catch (_) {
+      // 若為跨來源頁面則直接送出 postMessage
+    }
+    updatePreview();
+  });
+
+  window.addEventListener('resize', resizePreviewFrame);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resizePreviewFrame).observe(els.frameArea);
+  }
+
+  // ---------- 初始化 ----------
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    setDarkMode(true);
+  }
+  assignRolesByRatio();
+  pushHistory();
+  syncRoute();
+  renderAll();
+})();
