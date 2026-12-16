@@ -705,30 +705,62 @@ button.mini[aria-pressed="true"] {
 .topic-list {
   margin-top: 12px;
   display: grid;
-  gap: 10px;
+  gap: 0;
 }
 
 .topic-list dt {
   font-weight: 700;
   font-size: 14px;
-  padding: 8px 10px 2px;
-  border-radius: 8px 8px 0 0;
+  padding: 10px 12px 4px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
   cursor: pointer;
   color: var(--accent);
+  transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.topic-list dd + dt {
+  margin-top: 8px;
 }
 
 .topic-list dd {
   font-size: 13px;
   color: var(--muted);
-  padding: 0 10px 10px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 0 8px 8px;
+  padding: 0 12px 10px;
+  border: 1px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--line);
+  border-radius: 0 0 10px 10px;
   cursor: pointer;
+  transition: background-color 0.16s, border-color 0.16s, color 0.16s;
 }
 
+/* 滑鼠移到標題或說明任一處時，整張卡片與文字無縫一起提亮 */
+.topic-list dt:hover,
+.topic-list dt:hover + dd,
+.topic-list dt:has(+ dd:hover),
+.topic-list dd:hover,
 .topic-list dt.is-hovered,
 .topic-list dd.is-hovered {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.topic-list dt:hover + dd,
+.topic-list dd:hover,
+.topic-list dd.is-hovered {
+  color: var(--text);
+}
+
+body.dark .topic-list dt:hover,
+body.dark .topic-list dt:hover + dd,
+body.dark .topic-list dt:has(+ dd:hover),
+body.dark .topic-list dd:hover,
+body.dark .topic-list dt.is-hovered,
+body.dark .topic-list dd.is-hovered {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
 .learn-modal {
