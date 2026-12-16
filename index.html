@@ -49,8 +49,30 @@
       <div class="preview-options"><div class="segmented" id="linkMode"><button data-link="independent">獨立</button><button data-link="linked">比例連動</button></div><span class="muted" id="linkHint"></span></div>
       <div id="frameArea" class="frame-area"><div id="frameShell"><iframe id="preview" title="品牌網站即時預覽" src="preview.html"></iframe></div></div>
     </section>
-    <section class="panel roles-panel"><div class="section-head"><h2>元素配色</h2><button id="autoRoles">自動分配</button></div><div id="roles" class="roles"></div></section>
-    <section class="panel"><h2>色彩數值</h2><div id="values" class="values"></div></section>
+    <section class="panel roles-panel">
+  <div class="section-head">
+    <h2>元素配色</h2>
+    <button id="autoRoles">自動分配</button>
+  </div>
+  <div id="roles" class="roles"></div>
+  <div class="contrast-section">
+    <div class="section-head">
+      <span class="muted">WCAG 對比度檢查（文字／背景）</span>
+    </div>
+    <div id="contrastChecks" class="contrast-grid" aria-live="polite"></div>
+  </div>
+</section>
+    <section class="panel">
+  <div class="section-head">
+    <h2>色彩數值</h2>
+    <div class="export-actions">
+      <button id="copyCss" type="button">複製 CSS 變數</button>
+      <button id="downloadCss" type="button" class="primary">下載 .css</button>
+    </div>
+  </div>
+  <div id="values" class="values"></div>
+  <pre id="cssOutput" class="css-output" aria-label="CSS 變數程式碼預覽"></pre>
+</section>
   </div>
 </main>
 <main id="learn" class="learn" hidden>
