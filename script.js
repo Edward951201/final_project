@@ -49,6 +49,13 @@
     },
   ];
 
+  const CONTRAST_PAIRS = [
+    { fg: 'text', bg: 'bg', label: '主要文字 / 頁面背景', minAA: 4.5 },
+    { fg: 'muted', bg: 'bg', label: '次要文字 / 頁面背景', minAA: 4.5 },
+    { fg: 'accentText', bg: 'accent', label: '按鈕文字 / 強調按鈕', minAA: 4.5 },
+    { fg: 'primary', bg: 'bg', label: '品牌主色 / 頁面背景', minAA: 3.0 },
+  ];
+
   // ---------- 色彩轉換與計算工具 ----------
   const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
@@ -189,10 +196,10 @@
     activeIndex: 0,
     baseIndex: 1,
     scheme: 'triad',
-    ratioMode: 'auto', // 'auto' | 'manual'
+    ratioMode: 'auto',
     preset: '60-30-10',
-    device: 'desktop', // 'desktop' | 'tablet' | 'mobile'
-    linkMode: 'linked', // 'independent' | 'linked'
+    device: 'desktop',
+    linkMode: 'linked',
     roles: {
       bg: 0,
       surface: 0,
@@ -208,7 +215,6 @@
 
   let history = [];
   let historyIndex = -1;
-  let previewReady = false;
   let fallbackInjected = false;
 
   // ---------- DOM 參照 ----------
@@ -259,7 +265,11 @@
     preview: document.getElementById('preview'),
     autoRoles: document.getElementById('autoRoles'),
     roles: document.getElementById('roles'),
+    contrastChecks: document.getElementById('contrastChecks'),
     values: document.getElementById('values'),
+    copyCss: document.getElementById('copyCss'),
+    downloadCss: document.getElementById('downloadCss'),
+    cssOutput: document.getElementById('cssOutput'),
   };
 
   // ---------- 歷史紀錄 (Undo / Redo) ----------
@@ -337,7 +347,6 @@
     if (count === 2) return [70, 30];
     if (count === 3) return [...basePattern];
 
-    // 若顏色超過 3 色，將第 3 個比例均分給其餘輔助/強調色
     const extraCount = count - 2;
     const pool = basePattern[2];
     const each = Math.max(1, Math.floor(pool / extraCount));
@@ -511,7 +520,6 @@
     state.roles.primary = secondary;
     state.roles.accent = mostVibrant;
 
-    // 挑選與按鈕背景對比度最高的色票作為按鈕文字
     const accentHex = state.colors[mostVibrant].hex;
     let bestTextIdx = lightest;
     let bestContrast = -1;
@@ -535,7 +543,6 @@
     const secondary = ranked[1] ? ranked[1].idx : primaryBg;
     const accent = ranked[ranked.length - 1].idx;
 
-    // 確保文字與背景有足夠對比
     const bgHex = state.colors[primaryBg].hex;
     let textIdx = secondary;
     let maxBgContrast = -1;
@@ -575,6 +582,11 @@
     Object.keys(state.roles).forEach((key) => {
       state.roles[key] = clamp(state.roles[key] ?? 0, 0, maxIdx);
     });
+  }
+
+  function getRoleHex(key) {
+    const idx = clamp(state.roles[key] ?? 0, 0, state.colors.length - 1);
+    return state.colors[idx].hex;
   }
 
   // ---------- 畫面渲染函式 ----------
@@ -686,7 +698,6 @@
         renderRatios();
         renderValues();
         updatePreview();
-        // 同步更新同列數字與文字而不重建正在拖曳的滑桿
         els.palette.querySelectorAll('.color-row').forEach((rEl, rIdx) => {
           const c = state.colors[rIdx];
           if (!c) return;
@@ -729,7 +740,6 @@
       els.hex.value = active.hex;
     }
 
-    // 更新色環指示點位置（0° 在正上方，順時針增加，軌道半徑 40.5%）
     const rad = (active.h * Math.PI) / 180;
     const trackRadius = 40.5;
     const dotX = 50 + trackRadius * Math.sin(rad);
@@ -757,7 +767,6 @@
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.ratioMode));
     });
 
-    // 更新預設比例選單
     const presetOptions = [
       { value: '60-30-10', label: '60–30–10 經典比例' },
       { value: '50-35-15', label: '50–35–15 均衡比例' },
@@ -774,7 +783,6 @@
     });
     els.preset.value = state.preset;
 
-    // 比例長條圖
     const total = state.colors.reduce((acc, c) => acc + (Number(c.ratio) || 0), 0);
     const normalized = getNormalizedRatios();
 
@@ -809,6 +817,53 @@
     }
   }
 
+  function renderContrastChecks() {
+    if (!els.contrastChecks) return;
+    els.contrastChecks.innerHTML = '';
+
+    CONTRAST_PAIRS.forEach((pair) => {
+      const fgHex = getRoleHex(pair.fg);
+      const bgHex = getRoleHex(pair.bg);
+      const ratio = getContrast(fgHex, bgHex);
+      const ratioText = `${ratio.toFixed(2)} : 1`;
+
+      let levelText = '對比不足';
+      let badgeClass = 'fail';
+      if (ratio >= 7.0) {
+        levelText = 'AAA 優良';
+        badgeClass = 'pass';
+      } else if (ratio >= pair.minAA) {
+        levelText = 'AA 通過';
+        badgeClass = 'pass';
+      } else if (ratio >= 3.0) {
+        levelText = '僅大字 AA';
+        badgeClass = 'warn';
+      }
+
+      const item = document.createElement('div');
+      item.className = 'contrast-item';
+
+      const sample = document.createElement('div');
+      sample.className = 'contrast-sample';
+      sample.style.background = bgHex;
+      sample.style.color = fgHex;
+      sample.textContent = 'Aa';
+
+      const info = document.createElement('div');
+      info.className = 'contrast-info';
+      info.innerHTML = `
+        <div class="contrast-title">${pair.label}</div>
+        <div class="contrast-meta">
+          <span>${ratioText}</span>
+          <span class="contrast-badge ${badgeClass}">${levelText}</span>
+        </div>
+      `;
+
+      item.append(sample, info);
+      els.contrastChecks.appendChild(item);
+    });
+  }
+
   function renderRoles() {
     els.roles.innerHTML = '';
     ROLE_GROUPS.forEach((group) => {
@@ -840,6 +895,8 @@
             renderPreviewControls();
           }
           pushHistory();
+          renderContrastChecks();
+          renderCssOutput();
           updatePreview();
         });
 
@@ -849,6 +906,32 @@
 
       els.roles.appendChild(box);
     });
+
+    renderContrastChecks();
+  }
+
+  function buildCssVariablesText() {
+    const paletteLines = state.colors
+      .map((c, idx) => `  --color-${idx + 1}: ${c.hex}; /* ${c.ratio}% */`)
+      .join('\n');
+
+    const roleLines = [
+      `  --bg: ${getRoleHex('bg')};`,
+      `  --surface: ${getRoleHex('surface')};`,
+      `  --border: ${getRoleHex('border')};`,
+      `  --text: ${getRoleHex('text')};`,
+      `  --muted: ${getRoleHex('muted')};`,
+      `  --primary: ${getRoleHex('primary')};`,
+      `  --accent: ${getRoleHex('accent')};`,
+      `  --accent-text: ${getRoleHex('accentText')};`,
+    ].join('\n');
+
+    return `:root {\n  /* 調色盤色票 */\n${paletteLines}\n\n  /* 網頁元素語意變數 */\n${roleLines}\n}`;
+  }
+
+  function renderCssOutput() {
+    if (!els.cssOutput) return;
+    els.cssOutput.textContent = buildCssVariablesText();
   }
 
   function renderValues() {
@@ -874,9 +957,7 @@
       `;
 
       card.addEventListener('click', () => {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(c.hex).catch(() => {});
-        }
+        copyText(c.hex);
         const strong = details.querySelector('strong');
         strong.textContent = '已複製！';
         setTimeout(() => {
@@ -887,6 +968,31 @@
       card.append(sample, details);
       els.values.appendChild(card);
     });
+
+    renderCssOutput();
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+    }
+    fallbackCopyText(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopyText(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+    } catch (_) {
+      // 忽略複製失敗
+    }
+    document.body.removeChild(area);
   }
 
   function renderPreviewControls() {
@@ -975,11 +1081,6 @@
   }
 
   function updatePreview() {
-    const getRoleHex = (key) => {
-      const idx = clamp(state.roles[key] ?? 0, 0, state.colors.length - 1);
-      return state.colors[idx].hex;
-    };
-
     const roleColors = {
       bg: getRoleHex('bg'),
       surface: getRoleHex('surface'),
@@ -1017,7 +1118,7 @@
         });
       }
     } catch (_) {
-      // 忽略跨來源存取限制，仍保留 postMessage 通訊
+      // 忽略跨來源存取限制
     }
   }
 
@@ -1095,7 +1196,6 @@
     const cy = rect.top + rect.height / 2;
     const dx = clientX - cx;
     const dy = clientY - cy;
-    // 0° 在正上方 (0, -1)，順時針增加
     let deg = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
     if (deg < 0) deg += 360;
     const active = state.colors[state.activeIndex];
@@ -1311,8 +1411,32 @@
     updatePreview();
   });
 
+  if (els.copyCss) {
+    els.copyCss.addEventListener('click', () => {
+      copyText(buildCssVariablesText());
+      const originalText = els.copyCss.textContent;
+      els.copyCss.textContent = '已複製 CSS！';
+      setTimeout(() => {
+        els.copyCss.textContent = originalText;
+      }, 1200);
+    });
+  }
+
+  if (els.downloadCss) {
+    els.downloadCss.addEventListener('click', () => {
+      const blob = new Blob([buildCssVariablesText() + '\n'], { type: 'text/css;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'color-studio-palette.css';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+  }
+
   els.preview.addEventListener('load', () => {
-    previewReady = true;
     try {
       const bodyText = els.preview.contentDocument?.body?.innerText?.trim();
       if (!bodyText && !fallbackInjected) {
