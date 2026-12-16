@@ -49,17 +49,135 @@
       <div class="preview-options"><div class="segmented" id="linkMode"><button data-link="independent">獨立</button><button data-link="linked">比例連動</button></div><span class="muted" id="linkHint"></span></div>
       <div id="frameArea" class="frame-area"><div id="frameShell"><iframe id="preview" title="品牌網站即時預覽" src="preview.html"></iframe></div></div>
     </section>
-    <section class="panel roles-panel"><div class="section-head"><h2>元素配色</h2><button id="autoRoles">自動分配</button></div><div id="roles" class="roles"></div></section>
-    <section class="panel"><h2>色彩數值</h2><div id="values" class="values"></div></section>
+    <section class="panel roles-panel">
+  <div class="section-head">
+    <h2>元素配色</h2>
+    <button id="autoRoles">自動分配</button>
+  </div>
+  <div id="roles" class="roles"></div>
+  <div class="contrast-section">
+    <div class="section-head">
+      <span class="muted">WCAG 對比度檢查（文字／背景）</span>
+    </div>
+    <div id="contrastChecks" class="contrast-grid" aria-live="polite"></div>
+  </div>
+</section>
+    <section class="panel">
+  <div class="section-head">
+    <h2>色彩數值</h2>
+    <div class="export-actions">
+      <button id="copyCss" type="button">複製 CSS 變數</button>
+      <button id="downloadCss" type="button" class="primary">下載 .css</button>
+    </div>
+  </div>
+  <div id="values" class="values"></div>
+  <pre id="cssOutput" class="css-output" aria-label="CSS 變數程式碼預覽"></pre>
+</section>
   </div>
 </main>
 <main id="learn" class="learn" hidden>
-  <h1>色彩教學</h1><p class="muted">從顏色本身，到網頁中的使用方式。</p>
-  <section class="panel"><h2>色彩基礎</h2><dl><dt>色相 Hue</dt><dd>顏色的種類，例如紅、綠、藍；在 HSL 色環中以 0–360° 表示。</dd><dt>飽和度 Saturation</dt><dd>色彩的鮮豔程度。0% 為灰階，100% 為最飽和。</dd><dt>明度 Lightness</dt><dd>顏色的深淺。0% 為黑色，100% 為白色。</dd></dl></section>
-  <section class="panel"><h2>色彩模型</h2><dl><dt>HEX</dt><dd>以六位十六進位數字記錄紅、綠、藍，例如 #405B50。</dd><dt>RGB</dt><dd>用 0–255 的紅、綠、藍通道表示顏色。</dd><dt>HSL</dt><dd>以色相角度、飽和度百分比與明度百分比表示顏色，方便調整配色。</dd></dl></section>
-  <section class="panel"><h2>色環與配色理論</h2><dl><dt>單色配色</dt><dd>固定色相，改變明度和飽和度，呈現一致的風格。</dd><dt>類似色</dt><dd>選擇相鄰色相，例如基準色的 ±30°，通常較柔和。</dd><dt>互補色</dt><dd>選擇相隔 180° 的色相，形成鮮明對比。</dd><dt>分裂互補色</dt><dd>搭配基準色與其互補色兩側（150°、210°）。</dd><dt>三角色</dt><dd>使用相隔 120° 的三個色相。</dd><dt>四方配色</dt><dd>四種色相以 90° 平均分布。</dd><dt>矩形配色</dt><dd>使用兩組互補色，例如 0°、60°、180°、240°。</dd></dl></section>
-  <section class="panel"><h2>比例與網頁應用</h2><dl><dt>60–30–10</dt><dd>主色約 60%、輔助色約 30%、強調色約 10%。可依內容調整，並非絕對美感公式。</dd><dt>主色、輔助色與強調色</dt><dd>主色適合背景等大區域；輔助色可用於導覽或卡片；強調色適合按鈕、連結與重要資訊。</dd><dt>冷暖色</dt><dd>紅、橙、黃常給人溫暖活潑的感受；藍、綠常給人沉靜清爽的感受。實際感受也取決於明度、飽和度及使用情境。</dd><dt>閱讀性</dt><dd>配色除了美感，也應讓文字和背景有足夠的區別。比例長條圖呈現設計意圖，不代表網頁實際像素占比。</dd></dl></section>
+  <h1>色彩教學</h1>
+  <p class="muted">點擊下方任一項目，開啟互動色圈與圖解說明。</p>
+
+  <section class="panel">
+    <h2>色彩基礎</h2>
+    <dl>
+      <dt data-topic="hue">色相 Hue</dt>
+      <dd>顏色的種類，例如紅、綠、藍；在 HSL 色環中以 0–360° 表示。</dd>
+      <dt data-topic="saturation">飽和度 Saturation</dt>
+      <dd>色彩的鮮豔程度。0% 為灰階，100% 為最飽和。</dd>
+      <dt data-topic="lightness">明度 Lightness</dt>
+      <dd>顏色的深淺。0% 為黑色，100% 為白色。</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>色彩模型</h2>
+    <dl>
+      <dt data-topic="hex">HEX</dt>
+      <dd>以六位十六進位數字記錄紅、綠、藍，例如 #405B50。</dd>
+      <dt data-topic="rgb">RGB</dt>
+      <dd>用 0–255 的紅、綠、藍通道表示顏色。</dd>
+      <dt data-topic="hsl">HSL</dt>
+      <dd>以色相角度、飽和度百分比與明度百分比表示顏色，方便調整配色。</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>色環與配色理論</h2>
+    <dl>
+      <dt data-topic="mono">單色配色</dt>
+      <dd>固定色相，改變明度和飽和度，呈現一致的風格。</dd>
+      <dt data-topic="analogous">類似色</dt>
+      <dd>選擇相鄰色相，例如基準色的 ±30°，通常較柔和。</dd>
+      <dt data-topic="complement">互補色</dt>
+      <dd>選擇相隔 180° 的色相，形成鮮明對比。</dd>
+      <dt data-topic="split">分裂互補色</dt>
+      <dd>搭配基準色與其互補色兩側（150°、210°）。</dd>
+      <dt data-topic="triad">三角色</dt>
+      <dd>使用相隔 120° 的三個色相。</dd>
+      <dt data-topic="square">四方配色</dt>
+      <dd>四種色相以 90° 平均分布。</dd>
+      <dt data-topic="rectangle">矩形配色</dt>
+      <dd>使用兩組互補色，例如 0°、60°、180°、240°。</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>比例與網頁應用</h2>
+    <dl>
+      <dt data-topic="ratio">60–30–10</dt>
+      <dd>主色約 60%、輔助色約 30%、強調色約 10%。可依內容調整，並非絕對美感公式。</dd>
+      <dt data-topic="roles">主色、輔助色與強調色</dt>
+      <dd>主色適合背景等大區域；輔助色可用於導覽或卡片；強調色適合按鈕、連結與重要資訊。</dd>
+      <dt data-topic="warm-cool">冷暖色</dt>
+      <dd>紅、橙、黃常給人溫暖活潑的感受；藍、綠常給人沉靜清爽的感受。實際感受也取決於明度、飽和度及使用情境。</dd>
+      <dt data-topic="readability">閱讀性</dt>
+      <dd>配色除了美感，也應讓文字和背景有足夠的區別。比例長條圖呈現設計意圖，不代表網頁實際像素占比。</dd>
+    </dl>
+  </section>
+
   <a class="back-link" href="#studio">← 返回配色工作台</a>
 </main>
+<dialog id="learnModal" class="learn-modal" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <span id="modalCategory" class="muted"></span>
+        <h2 id="modalTitle"></h2>
+      </div>
+      <button id="modalClose" type="button" aria-label="關閉教學視窗">✕</button>
+    </div>
+
+    <div class="modal-wheel-wrap">
+      <canvas id="modalWheel" width="260" height="260" aria-label="教學互動色圈"></canvas>
+    </div>
+
+    <p id="modalDesc" class="modal-desc"></p>
+
+    <div class="modal-controls">
+      <label class="range-label" for="modalHue">
+        <span>基準色相角度（可拖曳上方色圈）</span>
+        <output id="modalHueValue">155°</output>
+      </label>
+      <input id="modalHue" type="range" min="0" max="359" value="155">
+
+      <div id="modalExtraControl" class="modal-extra" hidden>
+        <label class="range-label" for="modalExtraSlider">
+          <span id="modalExtraLabel">參數調整</span>
+          <output id="modalExtraValue">70%</output>
+        </label>
+        <input id="modalExtraSlider" type="range" min="0" max="100" value="70">
+      </div>
+    </div>
+
+    <div id="modalSwatches" class="modal-swatches"></div>
+
+    <div class="modal-foot">
+      <button id="modalApply" type="button" class="primary">套用此範例到工作台</button>
+      <button id="modalDone" type="button">關閉</button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>
