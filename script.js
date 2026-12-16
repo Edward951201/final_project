@@ -448,6 +448,7 @@
     wePickText: document.getElementById('wePickText'),
     wePickBorder: document.getElementById('wePickBorder'),
     weTransparentBg: document.getElementById('weTransparentBg'),
+    weSyncTarget: document.getElementById('weSyncTarget'),
     weSendToPalette: document.getElementById('weSendToPalette'),
     weStatus: document.getElementById('weStatus'),
     weScopedStyle: document.getElementById('weScopedStyle'),
@@ -1278,7 +1279,7 @@
   // ==========================================================================
   // 站內「網頁編輯」分頁（載入原預覽網站、視覺化新增框/文字/改色、即時同步預覽與下載 HTML）
   // ==========================================================================
- const webEditorState = {
+  const webEditorState = {
     initialized: false,
     dirty: false,
     selectedEl: null,
@@ -1381,8 +1382,9 @@
 
     const type = target.getAttribute('data-we-editable') || 'page';
     const name = target.getAttribute('data-we-name') || '元素';
+    const targetMode = type === 'text' ? 'text' : 'bg';
     if (els.weStatus) els.weStatus.textContent = `目前選取：${name}`;
-    if (els.weColorTarget) els.weColorTarget.value = type === 'text' ? 'text' : 'bg';
+    if (els.weColorTarget) els.weColorTarget.value = targetMode;
 
     const comp = getComputedStyle(target);
     const bgHex = rgbStringToHex(comp.backgroundColor);
@@ -1391,6 +1393,14 @@
     if (bgHex && els.wePickBg) els.wePickBg.value = bgHex;
     if (textHex && els.wePickText) els.wePickText.value = textHex;
     if (borderHex && els.wePickBorder) els.wePickBorder.value = borderHex;
+
+    if (targetMode === 'text' && textHex) {
+      webEditorState.lastPickedHex = textHex;
+    } else if (bgHex) {
+      webEditorState.lastPickedHex = bgHex;
+    } else if (textHex) {
+      webEditorState.lastPickedHex = textHex;
+    }
 
     const isRootPage = target === els.weCanvas;
     if (els.weMoveUp) els.weMoveUp.disabled = isRootPage;
@@ -1487,6 +1497,25 @@
       });
       els.weSwatches.appendChild(btn);
     });
+
+    if (els.weSyncTarget) {
+      const prevVal = els.weSyncTarget.value;
+      els.weSyncTarget.innerHTML = '';
+      if (state.colors.length < MAX_COLORS) {
+        const newOpt = document.createElement('option');
+        newOpt.value = 'new';
+        newOpt.textContent = '＋ 新增為新色票';
+        els.weSyncTarget.appendChild(newOpt);
+      }
+      state.colors.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `覆蓋顏色 ${idx + 1} (${c.hex})`;
+        els.weSyncTarget.appendChild(opt);
+      });
+      const hasPrev = Array.from(els.weSyncTarget.options).some((o) => o.value === prevVal);
+      els.weSyncTarget.value = hasPrev ? prevVal : els.weSyncTarget.options[0]?.value || '0';
+    }
   }
 
   function buildEditedHtmlDocument(includeLiveBridge = false) {
@@ -2664,11 +2693,60 @@ window.addEventListener('message', function(e) {
     });
   }
 
+  if (els.weColorTarget) {
+    els.weColorTarget.addEventListener('change', () => {
+      const mode = els.weColorTarget.value;
+      if (mode === 'text' && els.wePickText) webEditorState.lastPickedHex = els.wePickText.value;
+      else if (mode === 'border' && els.wePickBorder) webEditorState.lastPickedHex = els.wePickBorder.value;
+      else if (els.wePickBg) webEditorState.lastPickedHex = els.wePickBg.value;
+    });
+  }
+
   if (els.weSendToPalette) {
     els.weSendToPalette.addEventListener('click', () => {
-      updateActiveColorFromHex(webEditorState.lastPickedHex, true);
+      const hex = normalizeHex(webEditorState.lastPickedHex);
+      if (!hex) return;
+
+      const syncMode = els.weSyncTarget?.value || 'new';
+      let targetIdx = -1;
+      let statusLabel = '';
+
+      if (syncMode === 'new' && state.colors.length < MAX_COLORS) {
+        const existingIdx = state.colors.findIndex((c) => c.hex === hex);
+        if (existingIdx >= 0) {
+          targetIdx = existingIdx;
+          state.activeIndex = targetIdx;
+          statusLabel = `✓ 已在顏色 ${targetIdx + 1}`;
+        } else {
+          state.colors.push(createColorItem(hex, false, 0));
+          targetIdx = state.colors.length - 1;
+          state.activeIndex = targetIdx;
+          statusLabel = `✓ 已新增顏色 ${targetIdx + 1}`;
+        }
+      } else {
+        targetIdx = clamp(Number(syncMode) || 0, 0, state.colors.length - 1);
+        const rgb = hexToRgb(hex);
+        const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        const item = state.colors[targetIdx];
+        item.hex = hex;
+        item.h = hsl.h;
+        item.s = hsl.s;
+        item.l = hsl.l;
+        state.activeIndex = targetIdx;
+        statusLabel = `✓ 已更新顏色 ${targetIdx + 1}`;
+      }
+
+      // 僅將目前選取的元素綁定到此色票變數，不改動全域背景/主色/文字角色
+      const sel = webEditorState.selectedEl;
+      if (sel && sel !== els.weCanvas && targetIdx >= 0) {
+        applyEditorColor(els.weColorTarget?.value || 'bg', hex, targetIdx);
+      }
+
+      pushHistory();
+      renderAll();
+
       const old = els.weSendToPalette.textContent;
-      els.weSendToPalette.textContent = `✓ 已更新顏色 ${state.activeIndex + 1}`;
+      els.weSendToPalette.textContent = statusLabel;
       setTimeout(() => {
         els.weSendToPalette.textContent = old;
       }, 1200);
