@@ -827,3 +827,175 @@ body.dark .contrast-badge.warn {
     font-size: 11px;
   }
 }
+
+/* ==========================================================================
+   教學項目互動卡片與色圈彈窗
+   ========================================================================== */
+.learn dt[data-topic] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 4px;
+  margin-top: 6px;
+  border-radius: 9px 9px 0 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.learn dt[data-topic]::after {
+  content: "查看色圈 ↗";
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.learn dd[data-topic-desc] {
+  padding: 0 12px 10px;
+  border-radius: 0 0 9px 9px;
+  border: 1px solid transparent;
+  border-top: 0;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.learn dt[data-topic]:hover,
+.learn dt[data-topic]:focus-visible,
+.learn dt[data-topic].is-hovered {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+.learn dt[data-topic]:hover::after,
+.learn dt[data-topic]:focus-visible::after,
+.learn dt[data-topic].is-hovered::after {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.learn dd[data-topic-desc]:hover,
+.learn dd[data-topic-desc].is-hovered {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+.learn-modal {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  box-shadow: 0 18px 48px #00000038;
+}
+
+.learn-modal::backdrop {
+  background: #10141288;
+  backdrop-filter: blur(3px);
+}
+
+.modal-card {
+  padding: 18px;
+  display: grid;
+  gap: 13px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-head h2 {
+  font-size: 18px;
+  margin-top: 2px;
+}
+
+.modal-wheel-wrap {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#modalWheel {
+  width: 250px;
+  height: 250px;
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+
+.modal-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.modal-controls {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.modal-extra {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.modal-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.modal-swatch {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg);
+  font-size: 11px;
+}
+
+.modal-swatch-color {
+  height: 36px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.modal-swatch-meta {
+  padding: 6px 8px;
+  display: grid;
+  gap: 2px;
+}
+
+.modal-swatch-meta strong {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
