@@ -220,6 +220,13 @@
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
   }
 
+  function rgbStringToHex(rgbStr) {
+    if (!rgbStr || rgbStr === 'transparent' || rgbStr === 'rgba(0, 0, 0, 0)') return null;
+    const m = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (!m) return null;
+    return rgbToHex(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
+
   function rgbToHsl(r, g, b) {
     const rn = clamp(r, 0, 255) / 255;
     const gn = clamp(g, 0, 255) / 255;
@@ -356,8 +363,10 @@
   const els = {
     studioLink: document.getElementById('studioLink'),
     learnLink: document.getElementById('learnLink'),
+    editorLink: document.getElementById('editorLink'),
     studio: document.getElementById('studio'),
     learn: document.getElementById('learn'),
+    editor: document.getElementById('editor'),
     undo: document.getElementById('undo'),
     redo: document.getElementById('redo'),
     reset: document.getElementById('reset'),
@@ -420,6 +429,29 @@
     modalExtraValue: document.getElementById('modalExtraValue'),
     modalSwatches: document.getElementById('modalSwatches'),
     modalApply: document.getElementById('modalApply'),
+    // 網頁編輯分頁元素
+    weBackStudio: document.getElementById('weBackStudio'),
+    weAddBox: document.getElementById('weAddBox'),
+    weAddGrid: document.getElementById('weAddGrid'),
+    weAddHeading: document.getElementById('weAddHeading'),
+    weAddText: document.getElementById('weAddText'),
+    weAddBtn: document.getElementById('weAddBtn'),
+    weMoveUp: document.getElementById('weMoveUp'),
+    weMoveDown: document.getElementById('weMoveDown'),
+    weDuplicate: document.getElementById('weDuplicate'),
+    weDelete: document.getElementById('weDelete'),
+    weReset: document.getElementById('weReset'),
+    weDownloadHtml: document.getElementById('weDownloadHtml'),
+    weColorTarget: document.getElementById('weColorTarget'),
+    weSwatches: document.getElementById('weSwatches'),
+    wePickBg: document.getElementById('wePickBg'),
+    wePickText: document.getElementById('wePickText'),
+    wePickBorder: document.getElementById('wePickBorder'),
+    weTransparentBg: document.getElementById('weTransparentBg'),
+    weSendToPalette: document.getElementById('weSendToPalette'),
+    weStatus: document.getElementById('weStatus'),
+    weScopedStyle: document.getElementById('weScopedStyle'),
+    weCanvas: document.getElementById('weCanvas'),
   };
 
   // ---------- 歷史紀錄 (Undo / Redo) ----------
@@ -1230,6 +1262,295 @@
 </html>`;
   }
 
+  // ==========================================================================
+  // 站內「網頁編輯」分頁（載入原預覽網站、視覺化新增框/文字/改色、下載 HTML）
+  // ==========================================================================
+  const webEditorState = {
+    initialized: false,
+    selectedEl: null,
+    lastPickedHex: '#405B50',
+    rawOriginalCss: '',
+  };
+
+  function scopeCssToContainer(rawCss, containerSelector) {
+    const cleaned = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
+    const prefixSelectorList = (selectorList) =>
+      selectorList
+        .split(',')
+        .map((sel) => {
+          const s = sel.trim();
+          if (!s) return '';
+          if (s === ':root' || s === 'html' || s === 'body') return containerSelector;
+          if (s.startsWith('body ')) return `${containerSelector} ${s.slice(5)}`;
+          if (s.startsWith(':root ')) return `${containerSelector} ${s.slice(6)}`;
+          return `${containerSelector} ${s}`;
+        })
+        .filter(Boolean)
+        .join(', ');
+
+    return cleaned.replace(/([^{}]+)\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, (match, header, body) => {
+      const trimmedHeader = header.trim();
+      if (trimmedHeader.startsWith('@media') || trimmedHeader.startsWith('@supports')) {
+        const innerScoped = body.replace(/([^{}]+)\{([^{}]*)\}/g, (_, innerSel, innerRules) => {
+          return `${prefixSelectorList(innerSel)} { ${innerRules} }`;
+        });
+        return `${trimmedHeader} {\n${innerScoped}\n}`;
+      }
+      if (trimmedHeader.startsWith('@')) return match;
+      return `${prefixSelectorList(trimmedHeader)} { ${body} }`;
+    });
+  }
+
+  function extractOriginalPreviewData() {
+    try {
+      const doc = els.preview?.contentDocument;
+      if (doc && doc.body && doc.body.innerHTML.trim()) {
+        const cssParts = [];
+        doc.querySelectorAll('style').forEach((st) => cssParts.push(st.textContent));
+        const bodyClone = doc.body.cloneNode(true);
+        bodyClone.querySelectorAll('script').forEach((s) => s.remove());
+        return {
+          cssText: cssParts.join('\n'),
+          bodyHtml: bodyClone.innerHTML,
+        };
+      }
+    } catch (_) {
+      // 若本機 file:// 限制 iframe 讀取則改用內建預覽結構
+    }
+    const parser = new DOMParser();
+    const fallbackDoc = parser.parseFromString(buildFallbackPreviewHTML(), 'text/html');
+    const cssParts = [];
+    fallbackDoc.querySelectorAll('style').forEach((st) => cssParts.push(st.textContent));
+    fallbackDoc.body.querySelectorAll('script').forEach((s) => s.remove());
+    return {
+      cssText: cssParts.join('\n'),
+      bodyHtml: fallbackDoc.body.innerHTML,
+    };
+  }
+
+  function enhanceCanvasElements() {
+    if (!els.weCanvas) return;
+    els.weCanvas
+      .querySelectorAll('header, section, footer, nav, article, aside, .card, .showcase, .hero > div, .actions')
+      .forEach((el) => {
+        if (!el.hasAttribute('data-we-editable')) {
+          el.setAttribute('data-we-editable', 'box');
+          const label = el.className ? el.className.split(' ')[0] : el.tagName.toLowerCase();
+          el.setAttribute('data-we-name', `區塊 (${label})`);
+        }
+      });
+
+    els.weCanvas
+      .querySelectorAll('h1, h2, h3, h4, p, span.badge, a, button, li, strong')
+      .forEach((el) => {
+        if (el.children.length > 0 && el.tagName !== 'STRONG') return;
+        el.setAttribute('data-we-editable', 'text');
+        el.setAttribute('contenteditable', 'true');
+        if (!el.hasAttribute('data-we-name')) {
+          el.setAttribute('data-we-name', `文字 (${el.tagName.toLowerCase()})`);
+        }
+      });
+  }
+
+  function selectEditorElement(el) {
+    if (!els.weCanvas) return;
+    const target = el || els.weCanvas;
+    els.weCanvas.querySelectorAll('[data-we-selected="true"]').forEach((node) => {
+      node.removeAttribute('data-we-selected');
+    });
+    webEditorState.selectedEl = target;
+    if (target !== els.weCanvas) {
+      target.setAttribute('data-we-selected', 'true');
+    }
+
+    const type = target.getAttribute('data-we-editable') || 'page';
+    const name = target.getAttribute('data-we-name') || '元素';
+    if (els.weStatus) els.weStatus.textContent = `目前選取：${name}`;
+    if (els.weColorTarget) els.weColorTarget.value = type === 'text' ? 'text' : 'bg';
+
+    const comp = getComputedStyle(target);
+    const bgHex = rgbStringToHex(comp.backgroundColor);
+    const textHex = rgbStringToHex(comp.color);
+    const borderHex = rgbStringToHex(comp.borderTopColor);
+    if (bgHex && els.wePickBg) els.wePickBg.value = bgHex;
+    if (textHex && els.wePickText) els.wePickText.value = textHex;
+    if (borderHex && els.wePickBorder) els.wePickBorder.value = borderHex;
+
+    const isRootPage = target === els.weCanvas;
+    if (els.weMoveUp) els.weMoveUp.disabled = isRootPage;
+    if (els.weMoveDown) els.weMoveDown.disabled = isRootPage;
+    if (els.weDuplicate) els.weDuplicate.disabled = isRootPage;
+    if (els.weDelete) els.weDelete.disabled = isRootPage;
+  }
+
+  function applyEditorColor(mode, hex) {
+    const target = webEditorState.selectedEl || els.weCanvas;
+    if (!target) return;
+    webEditorState.lastPickedHex = hex;
+
+    if (mode === 'bg') {
+      target.style.backgroundColor = hex;
+      if (els.wePickBg) els.wePickBg.value = hex;
+    } else if (mode === 'text') {
+      target.style.color = hex;
+      if (els.wePickText) els.wePickText.value = hex;
+    } else if (mode === 'border') {
+      if (target !== els.weCanvas) {
+        target.style.borderColor = hex;
+        if (!target.style.borderWidth || target.style.borderWidth === '0px') {
+          target.style.borderStyle = 'solid';
+          target.style.borderWidth = '1px';
+        }
+      }
+      if (els.wePickBorder) els.wePickBorder.value = hex;
+    }
+  }
+
+  function getEditorInsertContainer() {
+    const sel = webEditorState.selectedEl;
+    if (sel && sel !== els.weCanvas) {
+      if (sel.getAttribute('data-we-editable') === 'box') return sel;
+      if (sel.parentElement && sel.parentElement.closest('#weCanvas')) return sel.parentElement;
+    }
+    return els.weCanvas;
+  }
+
+  function createEditorBox(isTopLevel) {
+    const box = document.createElement('div');
+    box.className = isTopLevel ? 'we-new-box we-top-box' : 'we-new-box';
+    box.setAttribute('data-we-editable', 'box');
+    box.setAttribute('data-we-name', '新增內容框');
+
+    const h3 = document.createElement('h3');
+    h3.className = 'we-new-heading';
+    h3.contentEditable = 'true';
+    h3.setAttribute('data-we-editable', 'text');
+    h3.setAttribute('data-we-name', '框內標題');
+    h3.textContent = '新增區塊標題';
+
+    const p = document.createElement('p');
+    p.className = 'we-new-text';
+    p.contentEditable = 'true';
+    p.setAttribute('data-we-editable', 'text');
+    p.setAttribute('data-we-name', '框內文字');
+    p.textContent = '點擊這裡直接修改文字，或使用上方按鈕繼續新增文字與調整顏色。';
+
+    box.append(h3, p);
+    return box;
+  }
+
+  function syncEditorThemeVars() {
+    if (!els.weCanvas) return;
+    const style = els.weCanvas.style;
+    style.setProperty('--bg', getRoleHex('bg'));
+    style.setProperty('--surface', getRoleHex('surface'));
+    style.setProperty('--border', getRoleHex('border'));
+    style.setProperty('--text', getRoleHex('text'));
+    style.setProperty('--muted', getRoleHex('muted'));
+    style.setProperty('--primary', getRoleHex('primary'));
+    style.setProperty('--accent', getRoleHex('accent'));
+    style.setProperty('--accent-text', getRoleHex('accentText'));
+    state.colors.forEach((c, idx) => {
+      style.setProperty(`--color-${idx + 1}`, c.hex);
+    });
+  }
+
+  function renderEditorSwatches() {
+    if (!els.weSwatches) return;
+    els.weSwatches.innerHTML = '';
+    state.colors.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'we-swatch-btn';
+      btn.style.backgroundColor = c.hex;
+      btn.title = `顏色 ${idx + 1} (${c.hex})`;
+      btn.addEventListener('click', () => {
+        applyEditorColor(els.weColorTarget?.value || 'bg', c.hex);
+      });
+      els.weSwatches.appendChild(btn);
+    });
+  }
+
+  function resetWebEditorCanvas() {
+    if (!els.weCanvas) return;
+    const { cssText, bodyHtml } = extractOriginalPreviewData();
+    webEditorState.rawOriginalCss = cssText;
+    if (els.weScopedStyle) {
+      els.weScopedStyle.textContent = scopeCssToContainer(cssText, '#weCanvas');
+    }
+    els.weCanvas.removeAttribute('style');
+    els.weCanvas.innerHTML = bodyHtml;
+    syncEditorThemeVars();
+    enhanceCanvasElements();
+    selectEditorElement(els.weCanvas);
+  }
+
+  function initWebEditorIfNeeded() {
+    if (webEditorState.initialized || !els.weCanvas) return;
+    webEditorState.initialized = true;
+    resetWebEditorCanvas();
+  }
+
+  function downloadEditedHtml() {
+    if (!els.weCanvas) return;
+    const cleanRoot = els.weCanvas.cloneNode(true);
+    const stripAttrs = (node) => {
+      if (node.nodeType !== 1) return;
+      node.removeAttribute('contenteditable');
+      node.removeAttribute('data-we-editable');
+      node.removeAttribute('data-we-name');
+      node.removeAttribute('data-we-selected');
+      node.removeAttribute('spellcheck');
+      Array.from(node.children).forEach(stripAttrs);
+    };
+    stripAttrs(cleanRoot);
+
+    const extraComponentCss = `
+    .we-new-box { background-color: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: grid; gap: 10px; }
+    .we-top-box { margin: 0 6% 24px; }
+    .we-new-grid { margin: 0 6% 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .we-new-heading { margin: 0; font-size: 20px; line-height: 1.3; color: var(--primary); }
+    .we-new-text { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); }
+    .we-new-btn { display: inline-block; width: fit-content; padding: 10px 18px; border-radius: 8px; background-color: var(--accent); color: var(--accent-text); border: 1px solid transparent; font-weight: 650; font-size: 14px; text-decoration: none; }
+    `;
+
+    const customBg = els.weCanvas.style.backgroundColor;
+    const customText = els.weCanvas.style.color;
+    const bodyInlineParts = [];
+    if (customBg) bodyInlineParts.push(`background-color: ${customBg};`);
+    if (customText) bodyInlineParts.push(`color: ${customText};`);
+    const bodyStyleAttr = bodyInlineParts.length ? ` style="${bodyInlineParts.join(' ')}"` : '';
+
+    const outputHtml = [
+      '<!doctype html>',
+      '<html lang="zh-Hant">',
+      '<head>',
+      '  <meta charset="utf-8">',
+      '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+      '  <title>品牌網站預覽</title>',
+      '  <style>',
+      webEditorState.rawOriginalCss.trim(),
+      buildCssVariablesText(),
+      extraComponentCss.trim(),
+      '  </style>',
+      '</head>',
+      `<body${bodyStyleAttr}>`,
+      cleanRoot.innerHTML.trim(),
+      '</body>',
+      '</html>',
+    ].join('\n');
+
+    const blob = new Blob([outputHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'brand-preview.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   function updatePreview() {
     const roleColors = {
       bg: getRoleHex('bg'),
@@ -1247,6 +1568,9 @@
       palette: state.colors.map((c) => ({ hex: c.hex, ratio: c.ratio, locked: c.locked })),
       roles: roleColors,
     };
+
+    syncEditorThemeVars();
+    renderEditorSwatches();
 
     try {
       if (els.preview.contentWindow) {
@@ -1520,9 +1844,7 @@
     const textColor = styles.getPropertyValue('--text').trim() || '#202522';
     const lineColor = styles.getPropertyValue('--line').trim() || '#d0d5d2';
 
-    // 1. 繪製底層色環
     if (topic.mode === 'ratio') {
-      // 60-30-10 比例環狀圖
       const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
       let startAngle = -Math.PI / 2;
       nodes.forEach((node) => {
@@ -1549,7 +1871,6 @@
         startAngle += sweep;
       });
     } else {
-      // 標準 360° 連續色相環（0° 在正上方，順時針增加）
       const ringLight = topic.mode === 'lightness' ? modalState.extra : 50;
       for (let deg = 0; deg < 360; deg += 1) {
         const a0 = ((deg - 90.6) * Math.PI) / 180;
@@ -1562,7 +1883,6 @@
         ctx.fill();
       }
 
-      // 飽和度模式：疊加中心白色/灰色漸層呈現 0% -> 100% 飽和度變化
       if (topic.mode === 'saturation' || topic.mode === 'roles') {
         const radGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, outerR);
         radGrad.addColorStop(0, 'rgba(135, 138, 136, 1)');
@@ -1572,7 +1892,6 @@
         ctx.fillStyle = radGrad;
         ctx.fill();
 
-        // 飽和度同心圓輔助線
         const targetR = (0.12 + (modalState.extra / 100) * 0.74) * outerR;
         ctx.beginPath();
         ctx.arc(cx, cy, targetR, 0, Math.PI * 2);
@@ -1582,7 +1901,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
       } else {
-        // 挖空內圈形成經典色環
         ctx.beginPath();
         ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
         ctx.fillStyle = surfaceColor;
@@ -1593,7 +1911,6 @@
       }
     }
 
-    // 2. 冷暖色分界線
     if (topic.mode === 'warm-cool') {
       const aTop = ((-90) * Math.PI) / 180;
       const aBot = ((90) * Math.PI) / 180;
@@ -1613,7 +1930,6 @@
       ctx.fillText('← 冷色', cx - 30, cy + 14);
     }
 
-    // 3. 計算節點座標並繪製幾何連線
     const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
     modalState.demoColors = nodes.map((n) => ({
       hex: hslToHex(n.h, n.s, n.l),
@@ -1657,7 +1973,6 @@
         ctx.stroke();
       }
 
-      // 繪製節點圓點
       pts.forEach((p, idx) => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, idx === 0 ? 10 : 8, 0, Math.PI * 2);
@@ -1671,7 +1986,6 @@
         ctx.stroke();
       });
 
-      // 中央狀態文字
       if (innerR > 0) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1705,7 +2019,6 @@
       }
     }
 
-    // 4. 更新下方示範色票卡片
     els.modalSwatches.innerHTML = '';
     modalState.demoColors.forEach((item) => {
       const rgb = hexToRgb(item.hex);
@@ -1860,7 +2173,6 @@
         const samples = modalState.demoColors;
         if (!samples || samples.length === 0) return;
 
-        // 若示範只有 1 色，自動補上浅背景與深文字形成完整可用調色盤
         let nextColors;
         if (samples.length === 1) {
           const base = samples[0];
@@ -1893,18 +2205,31 @@
     }
   }
 
-  // ---------- 導覽分頁切換 (#studio / #learn) ----------
+  // ---------- 導覽分頁切換 (#studio / #learn / #editor) ----------
   function syncRoute() {
-    const isLearn = window.location.hash === '#learn';
-    els.studio.hidden = isLearn;
-    els.learn.hidden = !isLearn;
-    if (isLearn) {
-      els.learnLink.setAttribute('aria-current', 'page');
-      els.studioLink.removeAttribute('aria-current');
-    } else {
-      els.studioLink.setAttribute('aria-current', 'page');
-      els.learnLink.removeAttribute('aria-current');
+    const hash = window.location.hash;
+    const route = hash === '#learn' ? 'learn' : hash === '#editor' ? 'editor' : 'studio';
+
+    if (els.studio) els.studio.hidden = route !== 'studio';
+    if (els.learn) els.learn.hidden = route !== 'learn';
+    if (els.editor) els.editor.hidden = route !== 'editor';
+
+    [
+      [els.studioLink, route === 'studio'],
+      [els.learnLink, route === 'learn'],
+      [els.editorLink, route === 'editor'],
+    ].forEach(([linkEl, isActive]) => {
+      if (!linkEl) return;
+      if (isActive) linkEl.setAttribute('aria-current', 'page');
+      else linkEl.removeAttribute('aria-current');
+    });
+
+    if (route === 'studio') {
       resizePreviewFrame();
+    } else if (route === 'editor') {
+      initWebEditorIfNeeded();
+      syncEditorThemeVars();
+      renderEditorSwatches();
     }
   }
 
@@ -1930,8 +2255,9 @@
   els.redo.addEventListener('click', redo);
 
   document.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || activeEl?.isContentEditable) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       if (e.shiftKey) redo();
@@ -2100,6 +2426,173 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+    });
+  }
+
+  // 網頁編輯分頁事件綁定
+  if (els.weBackStudio) {
+    els.weBackStudio.addEventListener('click', () => {
+      window.location.hash = '#studio';
+    });
+  }
+
+  if (els.weAddBox) {
+    els.weAddBox.addEventListener('click', () => {
+      const container = getEditorInsertContainer();
+      const box = createEditorBox(container === els.weCanvas);
+      container.appendChild(box);
+      selectEditorElement(box);
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
+  if (els.weAddGrid) {
+    els.weAddGrid.addEventListener('click', () => {
+      const grid = document.createElement('div');
+      grid.className = 'we-new-grid';
+      grid.setAttribute('data-we-editable', 'box');
+      grid.setAttribute('data-we-name', '雙欄並排框');
+      grid.append(createEditorBox(false), createEditorBox(false));
+      els.weCanvas.appendChild(grid);
+      selectEditorElement(grid);
+      grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
+  if (els.weAddHeading) {
+    els.weAddHeading.addEventListener('click', () => {
+      const container = getEditorInsertContainer();
+      const h2 = document.createElement('h2');
+      h2.className = 'we-new-heading';
+      if (container === els.weCanvas) h2.style.margin = '0 6% 12px';
+      h2.contentEditable = 'true';
+      h2.setAttribute('data-we-editable', 'text');
+      h2.setAttribute('data-we-name', '新增標題');
+      h2.textContent = '新標題文字';
+      container.appendChild(h2);
+      selectEditorElement(h2);
+      h2.focus();
+    });
+  }
+
+  if (els.weAddText) {
+    els.weAddText.addEventListener('click', () => {
+      const container = getEditorInsertContainer();
+      const p = document.createElement('p');
+      p.className = 'we-new-text';
+      if (container === els.weCanvas) p.style.margin = '0 6% 16px';
+      p.contentEditable = 'true';
+      p.setAttribute('data-we-editable', 'text');
+      p.setAttribute('data-we-name', '新增文字');
+      p.textContent = '這是一段新增的文字內容，點擊即可直接編輯。';
+      container.appendChild(p);
+      selectEditorElement(p);
+      p.focus();
+    });
+  }
+
+  if (els.weAddBtn) {
+    els.weAddBtn.addEventListener('click', () => {
+      const container = getEditorInsertContainer();
+      const btn = document.createElement('a');
+      btn.className = 'we-new-btn';
+      if (container === els.weCanvas) btn.style.margin = '0 6% 16px';
+      btn.href = '#';
+      btn.contentEditable = 'true';
+      btn.setAttribute('data-we-editable', 'text');
+      btn.setAttribute('data-we-name', '新增按鈕');
+      btn.textContent = '按鈕文字';
+      container.appendChild(btn);
+      selectEditorElement(btn);
+      btn.focus();
+    });
+  }
+
+  if (els.weMoveUp) {
+    els.weMoveUp.addEventListener('click', () => {
+      const sel = webEditorState.selectedEl;
+      if (!sel || sel === els.weCanvas) return;
+      const prev = sel.previousElementSibling;
+      if (prev) sel.parentNode.insertBefore(sel, prev);
+    });
+  }
+
+  if (els.weMoveDown) {
+    els.weMoveDown.addEventListener('click', () => {
+      const sel = webEditorState.selectedEl;
+      if (!sel || sel === els.weCanvas) return;
+      const next = sel.nextElementSibling;
+      if (next) sel.parentNode.insertBefore(next, sel);
+    });
+  }
+
+  if (els.weDuplicate) {
+    els.weDuplicate.addEventListener('click', () => {
+      const sel = webEditorState.selectedEl;
+      if (!sel || sel === els.weCanvas) return;
+      const clone = sel.cloneNode(true);
+      clone.removeAttribute('data-we-selected');
+      sel.parentNode.insertBefore(clone, sel.nextSibling);
+      selectEditorElement(clone);
+    });
+  }
+
+  if (els.weDelete) {
+    els.weDelete.addEventListener('click', () => {
+      const sel = webEditorState.selectedEl;
+      if (!sel || sel === els.weCanvas) return;
+      selectEditorElement(els.weCanvas);
+      sel.remove();
+    });
+  }
+
+  if (els.weReset) {
+    els.weReset.addEventListener('click', resetWebEditorCanvas);
+  }
+
+  if (els.weDownloadHtml) {
+    els.weDownloadHtml.addEventListener('click', downloadEditedHtml);
+  }
+
+  if (els.wePickBg) {
+    els.wePickBg.addEventListener('input', () => applyEditorColor('bg', els.wePickBg.value));
+  }
+  if (els.wePickText) {
+    els.wePickText.addEventListener('input', () => applyEditorColor('text', els.wePickText.value));
+  }
+  if (els.wePickBorder) {
+    els.wePickBorder.addEventListener('input', () => applyEditorColor('border', els.wePickBorder.value));
+  }
+
+  if (els.weTransparentBg) {
+    els.weTransparentBg.addEventListener('click', () => {
+      const sel = webEditorState.selectedEl;
+      if (sel && sel !== els.weCanvas) {
+        sel.style.backgroundColor = 'transparent';
+      }
+    });
+  }
+
+  if (els.weSendToPalette) {
+    els.weSendToPalette.addEventListener('click', () => {
+      updateActiveColorFromHex(webEditorState.lastPickedHex, true);
+      const old = els.weSendToPalette.textContent;
+      els.weSendToPalette.textContent = `✓ 已更新顏色 ${state.activeIndex + 1}`;
+      setTimeout(() => {
+        els.weSendToPalette.textContent = old;
+      }, 1200);
+    });
+  }
+
+  if (els.weCanvas) {
+    els.weCanvas.addEventListener('click', (e) => {
+      const editable = e.target.closest('[data-we-editable]');
+      if (editable) {
+        if (editable.tagName === 'A') e.preventDefault();
+        selectEditorElement(editable);
+      } else {
+        selectEditorElement(els.weCanvas);
+      }
     });
   }
 

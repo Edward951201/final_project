@@ -1,36 +1,26 @@
-/* ==========================================================================
-   1. 主題變數與全域基礎樣式
-   ========================================================================== */
 :root {
-  color-scheme: light;
-  --bg: #f5f5f3;
-  --surface: #fff;
-  --text: #202522;
-  --muted: #707872;
-  --line: #e0e3df;
-  --soft: #f0f2ef;
-  --accent: #263c32;
-  --on-accent: #fff;
-  --danger: #a63c32;
-  --ok: #236b46;
-  --shadow: 0 2px 6px #20252206;
-  font-family: system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  font-size: 14px;
+  --bg: #f4f5f2;
+  --surface: #ffffff;
+  --surface-2: #eef1ed;
+  --line: #d6dcd7;
+  --text: #1c221f;
+  --muted: #5c6861;
+  --accent: #405b50;
+  --accent-text: #ffffff;
+  --radius: 14px;
+  --shadow: 0 2px 10px rgba(20, 28, 24, 0.05);
 }
 
 body.dark {
-  color-scheme: dark;
-  --bg: #181c1a;
-  --surface: #222825;
-  --text: #e8eee9;
-  --muted: #aab5ae;
-  --line: #3a433d;
-  --soft: #2d3630;
-  --accent: #c6dccd;
-  --on-accent: #1b3025;
-  --danger: #ffa59a;
-  --ok: #8fd4ae;
-  --shadow: none;
+  --bg: #161a18;
+  --surface: #1f2522;
+  --surface-2: #28302c;
+  --line: #36413b;
+  --text: #edf1ee;
+  --muted: #9aa79f;
+  --accent: #82b399;
+  --accent-text: #101b15;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
 }
 
 * {
@@ -39,963 +29,1027 @@ body.dark {
 
 body {
   margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   background: var(--bg);
   color: var(--text);
+  line-height: 1.5;
+  transition: background-color 0.2s, color 0.2s;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-h1,
-h2,
-p {
+h1, h2, h3, p, dl, dd {
   margin: 0;
 }
 
-h1 {
-  font-size: 29px;
-  letter-spacing: -.03em;
-}
-
 h2 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: .02em;
 }
 
-label {
-  font-size: 12px;
+h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.muted {
   color: var(--muted);
+  font-size: 13px;
 }
 
-.muted,
-.hint {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.hint:empty,
-.error:empty {
-  display: none;
-}
-
-.error {
-  color: var(--danger);
-  font-size: 12px;
-}
-
-.invalid {
-  color: var(--danger) !important;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-/* ==========================================================================
-   2. 表單控制項與按鈕
-   ========================================================================== */
-button,
-input,
-select {
-  font: inherit;
-  color: inherit;
-}
-
-button,
-select,
-input:not([type=range]):not([type=color]) {
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  min-height: 34px;
-}
-
-button {
-  padding: 7px 11px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-button:hover:not(:disabled) {
-  background: var(--soft);
-}
-
-button:disabled {
-  opacity: .42;
-  cursor: not-allowed;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-.wheel:focus-visible {
-  outline: 2px solid #719f86;
-  outline-offset: 2px;
-}
-
-input,
-select {
-  min-width: 0;
-  max-width: 100%;
-  padding: 6px 9px;
-}
-
-input[type=range] {
-  width: 100%;
-  padding: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-  margin: 5px 0 0;
-}
-
-.wide {
-  width: 100%;
-}
-
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.12);
-}
-
-.segmented {
-  display: flex;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
-.segmented button {
-  border: 0;
-  background: transparent;
-  padding: 5px 9px;
-  min-height: 28px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.segmented button[aria-pressed=true] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px #0001;
-  font-weight: 650;
-}
-
-/* ==========================================================================
-   3. 頂部導覽列
-   ========================================================================== */
+/* ==================== 頂部導覽列 ==================== */
 .topbar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  justify-content: space-between;
-  padding: 13px clamp(15px, 3vw, 38px);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 50;
+}
+
+.topbar-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .brand {
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -.05em;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  white-space: nowrap;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--text);
 }
 
-.brand-icon {
-  display: flex;
-  width: 26px;
-  height: 25px;
-  border-radius: 6px;
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   overflow: hidden;
-  transform: rotate(-10deg);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  transform: rotate(-7deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
 }
 
-.brand-icon i {
-  flex: 1;
-  background: #eae5da;
+.brand-mark i {
+  display: block;
+  height: 100%;
 }
 
-.brand-icon i:nth-child(2) {
-  background: #405b50;
+.brand-title {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
-.brand-icon i:nth-child(3) {
-  background: #bf9163;
-}
-
-.main-nav,
-.toolbar {
+.main-nav {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .main-nav a {
-  padding: 8px 12px;
+  text-decoration: none;
   color: var(--muted);
-  border-radius: 7px;
-  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
-.main-nav a[aria-current=page] {
-  background: var(--soft);
+.main-nav a:hover {
   color: var(--text);
-  font-weight: 650;
 }
 
-.toolbar button {
+.main-nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==================== 通用按鈕與表單元件 ==================== */
+button,
+select,
+input[type="text"],
+input[type="number"] {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  background: var(--accent);
+}
+
+button.mini {
+  padding: 4px 8px;
+  min-width: 30px;
+  line-height: 1.2;
+}
+
+button.mini[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.full-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-2);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 7px;
   font-size: 12px;
+  color: var(--muted);
 }
 
-/* ==========================================================================
-   4. 工作區與面板容器
-   ========================================================================== */
-.workspace {
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ==================== 工作台版面與卡片 ==================== */
+.studio-layout {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 18px 20px 48px;
   display: grid;
-  grid-template-columns: minmax(285px, 345px) minmax(0, 1fr);
-  gap: 16px;
-  max-width: 1550px;
-  margin: auto;
-  padding: 20px clamp(12px, 2.5vw, 32px) 32px;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
 }
 
-.controls,
-.canvas {
+.studio-layout[hidden] {
+  display: none !important;
+}
+
+.studio-sidebar,
+.studio-main {
   display: grid;
-  gap: 14px;
-  min-width: 0;
+  gap: 18px;
 }
 
 .panel {
-  border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow);
-  display: grid;
-  gap: 12px;
-  min-width: 0;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-/* ==========================================================================
-   5. 配色清單與色環編輯器
-   ========================================================================== */
-.palette {
+.hint-msg {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.error-msg {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #d9483b;
+  min-height: 16px;
+}
+
+/* ==================== 調色盤色票列 ==================== */
+.palette-list {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .color-row {
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 8px;
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 57px 30px 30px;
-  gap: 6px;
+  grid-template-columns: 34px 1fr 62px 30px 30px;
   align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
 }
 
 .color-row.active {
-  border-color: #719f86;
-  box-shadow: 0 0 0 1px #719f86;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-.color-row .swatch {
-  height: 38px;
-  width: 38px;
-  border: 1px solid #8884;
+.swatch {
+  width: 34px;
+  height: 34px;
   padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
 }
 
-.color-row .color-name {
-  border: 0;
-  background: none;
-  padding: 0;
+.color-name {
   text-align: left;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.4;
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  display: grid;
+  font-size: 13px;
 }
 
-.color-row .color-name small {
-  display: block;
+.color-name:hover {
+  background: transparent !important;
+}
+
+.color-name small {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.color-row .pct {
-  width: 57px;
-  padding: 5px 3px;
-  text-align: center;
+.pct {
+  width: 100%;
+  padding: 4px 6px;
+  text-align: right;
   font-size: 12px;
 }
 
-.color-row .mini {
-  padding: 0;
-  min-height: 30px;
-  width: 30px;
-  font-size: 14px;
-}
-
-.color-row .mini[aria-pressed=true] {
-  background: var(--soft);
-  border-color: #719f86;
-}
-
-.color-row .row-range {
+.row-range {
   grid-column: 1 / -1;
-  margin: 0;
-  height: 14px;
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
-.editor {
-  gap: 9px;
+/* ==================== 配色產生器與色彩微調 ==================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-grid label,
+.num-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wheel-wrap {
+  display: grid;
+  place-items: center;
+  padding: 8px 0 14px;
 }
 
 .wheel {
-  width: 155px;
-  aspect-ratio: 1;
-  margin: 4px auto 8px;
-  border-radius: 50%;
   position: relative;
-  touch-action: none;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    hsl(0, 90%, 50%),
+    hsl(60, 90%, 50%),
+    hsl(120, 90%, 50%),
+    hsl(180, 90%, 50%),
+    hsl(240, 90%, 50%),
+    hsl(300, 90%, 50%),
+    hsl(360, 90%, 50%)
+  );
   cursor: crosshair;
-  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  touch-action: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 
 .wheel-center {
   position: absolute;
-  inset: 19%;
-  border: 5px solid var(--surface);
+  top: 50%;
+  left: 50%;
+  width: 62%;
+  height: 62%;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   pointer-events: none;
 }
 
-.wheel #wheelDot {
+.wheel-dot {
   position: absolute;
-  width: 15px;
-  height: 15px;
-  border: 3px solid white;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #0008;
+  background: #ffffff;
+  border: 2.5px solid #181c1a;
   transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
 
 .hex-row {
   display: grid;
-  grid-template-columns: 58px 1fr;
-  align-items: end;
-  gap: 9px;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: center;
 }
 
-.hex-row label,
-.three label {
-  display: grid;
-  gap: 3px;
-}
-
-.hex-row input[type=color] {
-  width: 58px;
-  height: 40px;
-  padding: 3px;
-  background: var(--surface);
+.hex-row input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  background: var(--surface);
   cursor: pointer;
 }
 
-.hex-row #hex {
-  width: 100%;
-  font-family: monospace;
-  font-size: 15px;
+.hex-row input[type="text"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
 }
 
-.three {
+.slider-group {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+  margin-top: 10px;
 }
 
-.three input {
+.slider-group input[type="range"] {
   width: 100%;
-  padding: 5px 7px;
+  accent-color: var(--accent);
 }
 
-.input-group {
-  display: grid;
-  gap: 5px;
-}
-
-.range-label {
+.slider-label {
   display: flex;
   justify-content: space-between;
+  font-size: 12px;
 }
 
-/* ==========================================================================
-   6. 顏色比例與網頁即時預覽
-   ========================================================================== */
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.num-grid input {
+  width: 100%;
+  padding: 5px 6px;
+}
+
+/* ==================== 面積比例條 ==================== */
 .ratio-bar {
-  display: flex;
+  height: 28px;
+  border-radius: 9px;
   overflow: hidden;
-  border-radius: 8px;
-  min-height: 78px;
-  background: var(--soft);
+  display: flex;
   border: 1px solid var(--line);
+  background: var(--surface-2);
 }
 
 .ratio-segment {
-  display: grid;
-  place-items: center;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  transition: width 0.15s;
   overflow: hidden;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 650;
 }
 
-.ratio-bottom {
+.ratio-footer {
+  margin-top: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.ratio-bottom label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.sum-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
 }
 
+.sum-badge.invalid {
+  background: rgba(217, 72, 59, 0.15);
+  color: #d9483b;
+}
+
+/* ==================== 網頁預覽視窗 ==================== */
 .preview-options {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 
 .frame-area {
-  background: var(--soft);
-  padding: 12px;
-  overflow: hidden;
-  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  min-width: 0;
+  overflow: hidden;
 }
 
-.frame-area #frameShell {
+.frame-shell {
   position: relative;
   overflow: hidden;
-  flex: none;
-  box-shadow: 0 2px 12px #0002;
-  border-radius: 5px;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  background: #ffffff;
 }
 
-iframe {
+#preview {
   border: 0;
   display: block;
   transform-origin: top left;
-  background: white;
 }
 
-/* ==========================================================================
-   7. 元素配色與 WCAG 對比度檢查
-   ========================================================================== */
-.roles {
+/* ==================== 元素角色與對比度檢測 ==================== */
+.roles-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
 }
 
 .role-group {
-  display: grid;
-  gap: 7px;
-  padding: 10px;
+  background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  min-width: 0;
-}
-
-.role-group h3 {
-  margin: 0;
-  font-size: 13px;
+  border-radius: 11px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
 }
 
 .role-group label {
-  display: grid;
-  grid-template-columns: minmax(60px, 1fr) minmax(0, 1.3fr);
-  gap: 6px;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
 }
 
 .role-group select {
-  width: 100%;
-  font-size: 11px;
-  padding: 4px;
-  min-height: 30px;
+  max-width: 165px;
 }
 
-.contrast-section {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  display: grid;
-  gap: 8px;
+.sub-heading {
+  margin: 16px 0 10px;
 }
 
 .contrast-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
 }
 
 .contrast-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 10px;
+  background: var(--surface-2);
 }
 
 .contrast-sample {
   width: 40px;
   height: 40px;
-  border-radius: 7px;
-  border: 1px solid #8884;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  font-weight: 750;
+  font-weight: 800;
   font-size: 15px;
-  flex: none;
-}
-
-.contrast-info {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
 }
 
 .contrast-title {
   font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 600;
 }
 
 .contrast-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
-  font-family: monospace;
-  color: var(--muted);
+  margin-top: 3px;
+  font-size: 12px;
 }
 
 .contrast-badge {
-  font-family: system-ui, sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid currentColor;
-  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .contrast-badge.pass {
-  color: var(--ok);
+  background: rgba(56, 158, 99, 0.18);
+  color: #2c8a54;
 }
 
 .contrast-badge.warn {
-  color: #b27816;
-}
-
-body.dark .contrast-badge.warn {
-  color: #f0c36d;
+  background: rgba(217, 146, 38, 0.18);
+  color: #b87714;
 }
 
 .contrast-badge.fail {
-  color: var(--danger);
+  background: rgba(217, 72, 59, 0.18);
+  color: #d9483b;
 }
 
-/* ==========================================================================
-   8. 色彩數值與匯出 CSS 程式碼
-   ========================================================================== */
-.values {
+/* ==================== 色票數值與 CSS 匯出 ==================== */
+.values-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
 }
 
 .value-card {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.value-card .sample {
-  height: 52px;
-}
-
-.value-card .details {
-  padding: 9px;
-  display: grid;
-  gap: 3px;
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.value-card strong {
-  font-family: monospace;
-  font-size: 14px;
-}
-
-.export-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.css-output {
-  margin: 0;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.55;
-  overflow-x: auto;
-  user-select: all;
-}
-
-/* ==========================================================================
-   9. 色彩教學頁面
-   ========================================================================== */
-.learn {
-  max-width: 850px;
-  margin: auto;
-  padding: 32px 16px;
-  display: grid;
-  gap: 16px;
-}
-
-.learn dl {
-  margin: 0;
-  display: grid;
-  gap: 7px;
-}
-
-.learn dt {
-  font-weight: 650;
-  margin-top: 5px;
-}
-
-.learn dd {
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.8;
-}
-
-.back-link {
-  font-weight: 650;
-  padding: 8px 0;
-}
-
-/* ==========================================================================
-   10. 響應式斷點
-   ========================================================================== */
-@media (max-width: 1050px) {
-  .topbar {
-    gap: 8px;
-  }
-
-  .toolbar button span {
-    display: none;
-  }
-
-  .workspace {
-    grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
-  }
-
-  .roles {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 740px) {
-  .topbar {
-    position: static;
-    justify-content: space-between;
-    padding: 10px 12px;
-    gap: 8px;
-  }
-
-  .brand {
-    font-size: 17px;
-  }
-
-  .main-nav {
-    order: 3;
-    width: 100%;
-  }
-
-  .main-nav a {
-    flex: 1;
-    text-align: center;
-  }
-
-  .workspace {
-    grid-template-columns: 1fr;
-    padding: 12px;
-  }
-
-  .panel {
-    padding: 13px;
-  }
-
-  .roles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ratio-bar {
-    min-height: 58px;
-  }
-
-  .toolbar button {
-    padding: 6px 8px;
-  }
-}
-
-@media (max-width: 450px) {
-  .roles {
-    grid-template-columns: 1fr;
-  }
-
-  .preview-options .muted {
-    font-size: 11px;
-  }
-
-  .preview-head {
-    align-items: flex-start;
-  }
-
-  .frame-area {
-    padding: 6px;
-  }
-
-  .value-card .details {
-    font-size: 11px;
-  }
-}
-
-/* ==========================================================================
-   教學項目互動卡片與色圈彈窗
-   ========================================================================== */
-.learn dt[data-topic] {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px 4px;
-  margin-top: 6px;
-  border-radius: 9px 9px 0 0;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  cursor: pointer;
-  transition: background .15s, border-color .15s;
-}
-
-.learn dt[data-topic]::after {
-  content: "查看色圈 ↗";
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--soft);
+  gap: 10px;
+  padding: 10px;
   border: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.learn dd[data-topic-desc] {
-  padding: 0 12px 10px;
-  border-radius: 0 0 9px 9px;
-  border: 1px solid transparent;
-  border-top: 0;
+  border-radius: 11px;
+  background: var(--surface-2);
   cursor: pointer;
-  transition: background .15s, border-color .15s;
 }
 
-.learn dt[data-topic]:hover,
-.learn dt[data-topic]:focus-visible,
-.learn dt[data-topic].is-hovered {
-  background: var(--soft);
-  border-color: var(--line);
-}
-
-.learn dt[data-topic]:hover::after,
-.learn dt[data-topic]:focus-visible::after,
-.learn dt[data-topic].is-hovered::after {
-  background: var(--accent);
-  color: var(--on-accent);
+.value-card:hover {
   border-color: var(--accent);
 }
 
-.learn dd[data-topic-desc]:hover,
-.learn dd[data-topic-desc].is-hovered {
-  background: var(--soft);
-  border-color: var(--line);
+.value-card .sample {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+}
+
+.value-card .details {
+  display: grid;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.value-card .details strong {
+  font-size: 13px;
+}
+
+.css-output {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ==================== 色彩教學與互動視窗 ==================== */
+.learn-section {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 18px 20px 48px;
+  display: grid;
+  gap: 18px;
+}
+
+.learn-section[hidden] {
+  display: none !important;
+}
+
+.learn-intro {
+  display: grid;
+  gap: 6px;
+}
+
+.learn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.topic-list {
+  margin-top: 12px;
+  display: grid;
+  gap: 0;
+}
+
+.topic-list dt {
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 12px 4px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  cursor: pointer;
+  color: var(--accent);
+  transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.topic-list dd + dt {
+  margin-top: 8px;
+}
+
+.topic-list dd {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 12px 10px;
+  border: 1px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--line);
+  border-radius: 0 0 10px 10px;
+  cursor: pointer;
+  transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+}
+
+/* 滑鼠移到標題或說明任一處時，整張卡片與文字無縫一起提亮 */
+.topic-list dt:hover,
+.topic-list dt:hover + dd,
+.topic-list dt:has(+ dd:hover),
+.topic-list dd:hover,
+.topic-list dt.is-hovered,
+.topic-list dd.is-hovered {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.topic-list dt:hover + dd,
+.topic-list dd:hover,
+.topic-list dd.is-hovered {
+  color: var(--text);
+}
+
+body.dark .topic-list dt:hover,
+body.dark .topic-list dt:hover + dd,
+body.dark .topic-list dt:has(+ dd:hover),
+body.dark .topic-list dd:hover,
+body.dark .topic-list dt.is-hovered,
+body.dark .topic-list dd.is-hovered {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
 .learn-modal {
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 0;
   padding: 0;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--text);
-  width: min(460px, calc(100vw - 24px));
-  max-height: calc(100vh - 28px);
-  box-shadow: 0 18px 48px #00000038;
+  max-width: 700px;
+  width: calc(100% - 28px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
 }
 
 .learn-modal::backdrop {
-  background: #10141288;
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .modal-card {
   padding: 18px;
   display: grid;
-  gap: 13px;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 
 .modal-head {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
 }
 
-.modal-head h2 {
-  font-size: 18px;
-  margin-top: 2px;
+.modal-cat {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
-.modal-wheel-wrap {
+.modal-body {
   display: grid;
-  place-items: center;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
 }
 
 #modalWheel {
+  display: block;
   width: 250px;
   height: 250px;
-  touch-action: none;
   cursor: crosshair;
-  display: block;
-}
-
-.modal-desc {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--text);
+  touch-action: none;
 }
 
 .modal-controls {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  gap: 10px;
+  min-width: 0;
 }
 
-.modal-extra {
-  display: grid;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
+.modal-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
 }
 
 .modal-swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
+  margin-top: 4px;
 }
 
 .modal-swatch {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
   overflow: hidden;
-  background: var(--bg);
-  font-size: 11px;
+  background: var(--surface-2);
 }
 
 .modal-swatch-color {
-  height: 36px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
+  padding: 8px;
   font-size: 11px;
+  font-weight: 700;
 }
 
 .modal-swatch-meta {
   padding: 6px 8px;
   display: grid;
-  gap: 2px;
-}
-
-.modal-swatch-meta strong {
-  font-family: monospace;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .modal-foot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ==================== 「網頁編輯」分頁視覺化編輯器 ==================== */
+.we-section {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 18px 20px 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.we-section[hidden] {
+  display: none !important;
+}
+
+.we-toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.we-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.we-title {
+  font-size: 14px;
+  margin-right: 4px;
+}
+
+.we-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 2px;
+}
+
+.we-toolbar button,
+.we-toolbar select {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.we-toolbar button.we-danger {
+  color: #d9483b;
+  border-color: rgba(217, 72, 59, 0.4);
+}
+
+.we-download {
+  margin-left: auto;
+}
+
+.we-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.we-swatch-btn {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.we-color-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.we-color-pill input[type="color"] {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.we-status {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.we-canvas-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.we-canvas {
+  min-height: 620px;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.we-canvas [data-we-editable] {
+  transition: outline-color 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+}
+
+.we-canvas [data-we-editable]:hover {
+  outline: 1px dashed #5d987b;
+  outline-offset: 2px;
+}
+
+.we-canvas [data-we-selected="true"] {
+  outline: 2px solid #3c9d6e !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(60, 157, 110, 0.18);
+}
+
+/* 新增框與文字元件預設樣式（自動連動當前調色盤變數） */
+.we-new-box {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  display: grid;
+  gap: 10px;
+}
+
+.we-top-box {
+  margin: 0 6% 24px;
+}
+
+.we-new-grid {
+  margin: 0 6% 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.we-new-heading {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--primary);
+}
+
+.we-new-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.we-new-btn {
+  display: inline-block;
+  width: fit-content;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+  font-weight: 650;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+/* ==================== RWD 響應式調整 ==================== */
+@media (max-width: 980px) {
+  .studio-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .we-download,
+  .we-status {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 }
