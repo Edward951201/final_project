@@ -56,6 +56,141 @@
     { fg: 'primary', bg: 'bg', label: '品牌主色 / 頁面背景', minAA: 3.0 },
   ];
 
+  const LEARN_TOPICS = {
+    hue: {
+      category: '色彩基礎',
+      title: '色相 Hue（0°–360°）',
+      desc: '色相決定顏色的基本相貌，在色環上以角度表示：0° 為正紅、60° 黃、120° 綠、180° 青、240° 藍、300° 洋紅。拖動色圈指針可觀察不同角度的色相變化。',
+      defaultHue: 155,
+      mode: 'hue',
+    },
+    saturation: {
+      category: '色彩基礎',
+      title: '飽和度 Saturation（0%–100%）',
+      desc: '色環圓心代表 0%（無彩色灰階），越往外緣移動色彩越純粹鮮豔（100%）。降低飽和度能讓畫面更柔和耐看。',
+      defaultHue: 28,
+      mode: 'saturation',
+      extraLabel: '飽和度半徑',
+      extraDefault: 72,
+    },
+    lightness: {
+      category: '色彩基礎',
+      title: '明度 Lightness（0%–100%）',
+      desc: '明度控制顏色的明暗程度：0% 為純黑、50% 為該色相最純正的亮度、100% 為純白。同一色相透過明度變化即可建立視覺層次。',
+      defaultHue: 210,
+      mode: 'lightness',
+      extraLabel: '明度層次',
+      extraDefault: 52,
+    },
+    hex: {
+      category: '色彩模型',
+      title: 'HEX 十六進位色碼',
+      desc: 'HEX 以 #RRGGBB 六位十六進位數字表示紅、綠、藍強度（00 代表 0，FF 代表 255），是網頁 CSS 最常用的色碼格式。',
+      defaultHue: 155,
+      mode: 'model-hex',
+    },
+    rgb: {
+      category: '色彩模型',
+      title: 'RGB 三原色光模型',
+      desc: '色環上的 0°（紅）、120°（綠）、240°（藍）構成螢幕顯示的三原色光，透過 0–255 數值疊加出各種色彩。',
+      defaultHue: 0,
+      mode: 'model-rgb',
+    },
+    hsl: {
+      category: '色彩模型',
+      title: 'HSL 直覺色彩模型',
+      desc: 'HSL 對應色環的三個維度：H 為圓周角度（0–359°）、S 為離圓心的距離（0–100%）、L 為明暗程度（0–100%），最適合設計師微調配色。',
+      defaultHue: 155,
+      mode: 'model-hsl',
+    },
+    mono: {
+      category: '色環與配色理論',
+      title: '單色配色 Monochromatic',
+      desc: '鎖定色環上的同一個色相角度，僅調整明度（L）與飽和度（S），能創造高度統一、極具專業質感的視覺風格。',
+      defaultHue: 155,
+      mode: 'scheme',
+      scheme: 'mono',
+    },
+    analogous: {
+      category: '色環與配色理論',
+      title: '類似色 Analogous（±30°）',
+      desc: '選取色環上相鄰的色相（基準色與左右各 30°），色彩過渡自然和諧，常見於自然主題與舒適閱讀介面。',
+      defaultHue: 140,
+      mode: 'scheme',
+      scheme: 'analogous',
+    },
+    complement: {
+      category: '色環與配色理論',
+      title: '互補色 Complementary（180°）',
+      desc: '連接色環正對面相隔 180° 的兩個色相，冷暖或明暗對比最強烈，適合用來突顯行動呼籲按鈕（CTA）。',
+      defaultHue: 205,
+      mode: 'scheme',
+      scheme: 'complement',
+    },
+    split: {
+      category: '色環與配色理論',
+      title: '分裂互補色 Split-Complementary',
+      desc: '保留基準色，並選取其互補色兩側（150° 與 210°）的顏色，既保有鮮明對比，又比直接互補色更柔和易控。',
+      defaultHue: 32,
+      mode: 'scheme',
+      scheme: 'split',
+    },
+    triad: {
+      category: '色環與配色理論',
+      title: '三角色 Triadic（120° 等距）',
+      desc: '在色環上以 120° 為間隔取出三個色相，形成正三角形，色彩豐富且視覺張力均衡。',
+      defaultHue: 155,
+      mode: 'scheme',
+      scheme: 'triad',
+    },
+    square: {
+      category: '色環與配色理論',
+      title: '四方配色 Square（90° 等距）',
+      desc: '四個色相在色環上以 90° 平均分布形成正方形，包含兩組互補色，建議讓其中一色為主色、其餘作為點綴。',
+      defaultHue: 15,
+      mode: 'scheme',
+      scheme: 'square',
+    },
+    rectangle: {
+      category: '色環與配色理論',
+      title: '矩形配色 Rectangle（0°/60°/180°/240°）',
+      desc: '由兩組相距 60° 的互補色組成矩形，兼顧冷暖平衡與層次變化，適合資訊較豐富的品牌網站。',
+      defaultHue: 210,
+      mode: 'scheme',
+      scheme: 'rectangle',
+    },
+    ratio: {
+      category: '比例與網頁應用',
+      title: '60–30–10 黃金比例法則',
+      desc: '將色環依視覺面積分配為 60% 主背景色、30% 輔助結構色、10% 強調焦點色，避免畫面色彩互相搶戲。',
+      defaultHue: 155,
+      mode: 'ratio',
+    },
+    roles: {
+      category: '比例與網頁應用',
+      title: '主色、輔助色與強調色定位',
+      desc: '主色通常位於高明度低飽和區域（保護眼睛）；輔助色取中明度建立卡片與導覽；強調色取高飽和度吸引點擊。',
+      defaultHue: 155,
+      mode: 'roles',
+    },
+    'warm-cool': {
+      category: '比例與網頁應用',
+      title: '冷暖色系分布',
+      desc: '色環右側與上方（紅、橙、黃）屬於暖色系，傳遞熱情與活力；左側與下方（綠、青、藍）屬於冷色系，傳遞沉穩與科技感。',
+      defaultHue: 24,
+      mode: 'warm-cool',
+    },
+    readability: {
+      category: '比例與網頁應用',
+      title: '文字與背景閱讀性（WCAG 對比度）',
+      desc: '網頁內文與背景的亮度對比度建議至少達到 4.5 : 1（AA 標準），確保在各種螢幕與光線下都能清晰閱讀。',
+      defaultHue: 155,
+      mode: 'readability',
+      extraLabel: '背景明度',
+      extraDefault: 92,
+    },
+  };
+
   // ---------- 色彩轉換與計算工具 ----------
   const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
@@ -270,6 +405,21 @@
     copyCss: document.getElementById('copyCss'),
     downloadCss: document.getElementById('downloadCss'),
     cssOutput: document.getElementById('cssOutput'),
+    learnModal: document.getElementById('learnModal'),
+    modalCategory: document.getElementById('modalCategory'),
+    modalTitle: document.getElementById('modalTitle'),
+    modalClose: document.getElementById('modalClose'),
+    modalDone: document.getElementById('modalDone'),
+    modalWheel: document.getElementById('modalWheel'),
+    modalDesc: document.getElementById('modalDesc'),
+    modalHue: document.getElementById('modalHue'),
+    modalHueValue: document.getElementById('modalHueValue'),
+    modalExtraControl: document.getElementById('modalExtraControl'),
+    modalExtraLabel: document.getElementById('modalExtraLabel'),
+    modalExtraSlider: document.getElementById('modalExtraSlider'),
+    modalExtraValue: document.getElementById('modalExtraValue'),
+    modalSwatches: document.getElementById('modalSwatches'),
+    modalApply: document.getElementById('modalApply'),
   };
 
   // ---------- 歷史紀錄 (Undo / Redo) ----------
@@ -1189,7 +1339,7 @@
     return true;
   }
 
-  // ---------- 色環互動 ----------
+  // ---------- 工作台色環互動 ----------
   function setHueFromPointer(clientX, clientY, commit = false) {
     const rect = els.wheel.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
@@ -1229,6 +1379,520 @@
     }
   });
 
+  // ==========================================================================
+  // 教學頁面互動色圈視窗 (Learn Modal)
+  // ==========================================================================
+  const modalState = {
+    topicKey: 'triad',
+    hue: 155,
+    extra: 70,
+    demoColors: [],
+  };
+
+  function getModalNodes(topic, h, extra) {
+    switch (topic.mode) {
+      case 'hue':
+        return [{ h, s: 78, l: 50, tag: `${h}° 色相`, radiusRatio: 0.78 }];
+      case 'saturation':
+        return [
+          { h, s: extra, l: 50, tag: `飽和度 ${extra}%`, radiusRatio: 0.12 + (extra / 100) * 0.74 },
+          { h, s: 100, l: 50, tag: '100% 純色', radiusRatio: 0.86 },
+          { h, s: 0, l: 50, tag: '0% 灰階', radiusRatio: 0.08 },
+        ];
+      case 'lightness':
+        return [
+          { h, s: 72, l: 82, tag: '淺色 82%', radiusRatio: 0.78 },
+          { h, s: 72, l: extra, tag: `目前 ${extra}%`, radiusRatio: 0.78 },
+          { h, s: 72, l: 24, tag: '深色 24%', radiusRatio: 0.78 },
+        ];
+      case 'model-hex':
+      case 'model-hsl':
+        return [{ h, s: 68, l: 48, tag: `${h}° / 68% / 48%`, radiusRatio: 0.78 }];
+      case 'model-rgb':
+        return [
+          { h: 0, s: 88, l: 50, tag: 'R 紅 (0°)', radiusRatio: 0.78 },
+          { h: 120, s: 82, l: 42, tag: 'G 綠 (120°)', radiusRatio: 0.78 },
+          { h: 240, s: 88, l: 55, tag: 'B 藍 (240°)', radiusRatio: 0.78 },
+        ];
+      case 'scheme': {
+        if (topic.scheme === 'mono') {
+          return [
+            { h, s: 25, l: 86, tag: '淺調 L86%', radiusRatio: 0.42 },
+            { h, s: 48, l: 64, tag: '中淺 L64%', radiusRatio: 0.6 },
+            { h, s: 68, l: 44, tag: '基準 L44%', radiusRatio: 0.76 },
+            { h, s: 76, l: 24, tag: '深調 L24%', radiusRatio: 0.88 },
+          ];
+        }
+        const map = {
+          analogous: [
+            { offset: -30, tag: '-30° 鄰色', s: 62, l: 56 },
+            { offset: 0, tag: '0° 基準', s: 68, l: 46 },
+            { offset: 30, tag: '+30° 鄰色', s: 62, l: 56 },
+          ],
+          complement: [
+            { offset: 0, tag: '0° 基準色', s: 68, l: 46 },
+            { offset: 180, tag: '180° 互補色', s: 74, l: 50 },
+          ],
+          split: [
+            { offset: 0, tag: '0° 基準色', s: 68, l: 46 },
+            { offset: 150, tag: '150° 分裂側', s: 66, l: 52 },
+            { offset: 210, tag: '210° 分裂側', s: 66, l: 52 },
+          ],
+          triad: [
+            { offset: 0, tag: '0° 基準色', s: 68, l: 46 },
+            { offset: 120, tag: '+120° 第二角', s: 65, l: 50 },
+            { offset: 240, tag: '+240° 第三角', s: 65, l: 50 },
+          ],
+          square: [
+            { offset: 0, tag: '0° 基準色', s: 68, l: 46 },
+            { offset: 90, tag: '+90°', s: 64, l: 50 },
+            { offset: 180, tag: '+180°', s: 64, l: 50 },
+            { offset: 270, tag: '+270°', s: 64, l: 50 },
+          ],
+          rectangle: [
+            { offset: 0, tag: '0° 基準色', s: 68, l: 46 },
+            { offset: 60, tag: '+60°', s: 64, l: 52 },
+            { offset: 180, tag: '+180°', s: 64, l: 48 },
+            { offset: 240, tag: '+240°', s: 64, l: 52 },
+          ],
+        };
+        const items = map[topic.scheme] || map.triad;
+        return items.map((it) => ({
+          h: (h + it.offset + 360) % 360,
+          s: it.s,
+          l: it.l,
+          tag: it.tag,
+          radiusRatio: 0.78,
+        }));
+      }
+      case 'ratio':
+        return [
+          { h, s: 22, l: 90, tag: '主色 60%', ratio: 60, radiusRatio: 0.78 },
+          { h: (h + 150) % 360, s: 36, l: 34, tag: '輔助 30%', ratio: 30, radiusRatio: 0.78 },
+          { h: (h + 35) % 360, s: 68, l: 54, tag: '強調 10%', ratio: 10, radiusRatio: 0.78 },
+        ];
+      case 'roles':
+        return [
+          { h, s: 18, l: 91, tag: '主背景（低飽和）', radiusRatio: 0.34 },
+          { h: (h + 18) % 360, s: 34, l: 36, tag: '輔助結構色', radiusRatio: 0.58 },
+          { h: (h + 165) % 360, s: 78, l: 50, tag: '強調按鈕（高飽和）', radiusRatio: 0.84 },
+        ];
+      case 'warm-cool': {
+        const isWarm = h < 90 || h >= 300;
+        return [
+          { h, s: 76, l: 50, tag: isWarm ? '目前：暖色系' : '目前：冷色系', radiusRatio: 0.78 },
+          { h: 25, s: 85, l: 52, tag: '暖色代表 25°', radiusRatio: 0.78 },
+          { h: 205, s: 78, l: 48, tag: '冷色代表 205°', radiusRatio: 0.78 },
+        ];
+      }
+      case 'readability':
+        return [
+          { h, s: 20, l: extra, tag: `背景 L${extra}%`, radiusRatio: 0.52 },
+          { h: (h + 180) % 360, s: 42, l: extra > 55 ? 16 : 94, tag: '文字對比色', radiusRatio: 0.82 },
+        ];
+      default:
+        return [{ h, s: 70, l: 50, tag: `${h}°`, radiusRatio: 0.78 }];
+    }
+  }
+
+  function renderModalWheel() {
+    const canvas = els.modalWheel;
+    if (!canvas) return;
+    const topic = LEARN_TOPICS[modalState.topicKey] || LEARN_TOPICS.triad;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 250;
+    if (canvas.width !== size * dpr) {
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const outerR = 112;
+    const innerR = topic.mode === 'saturation' || topic.mode === 'roles' ? 0 : 62;
+
+    const styles = getComputedStyle(document.body);
+    const surfaceColor = styles.getPropertyValue('--surface').trim() || '#ffffff';
+    const textColor = styles.getPropertyValue('--text').trim() || '#202522';
+    const lineColor = styles.getPropertyValue('--line').trim() || '#d0d5d2';
+
+    // 1. 繪製底層色環
+    if (topic.mode === 'ratio') {
+      // 60-30-10 比例環狀圖
+      const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
+      let startAngle = -Math.PI / 2;
+      nodes.forEach((node) => {
+        const sweep = ((node.ratio || 33.3) / 100) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, startAngle, startAngle + sweep);
+        ctx.arc(cx, cy, 56, startAngle + sweep, startAngle, true);
+        ctx.closePath();
+        ctx.fillStyle = hslToHex(node.h, node.s, node.l);
+        ctx.fill();
+        ctx.strokeStyle = surfaceColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const mid = startAngle + sweep / 2;
+        const lx = cx + 84 * Math.cos(mid);
+        const ly = cy + 84 * Math.sin(mid);
+        ctx.fillStyle = readableTextOn(hslToHex(node.h, node.s, node.l));
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${node.ratio}%`, lx, ly);
+
+        startAngle += sweep;
+      });
+    } else {
+      // 標準 360° 連續色相環（0° 在正上方，順時針增加）
+      const ringLight = topic.mode === 'lightness' ? modalState.extra : 50;
+      for (let deg = 0; deg < 360; deg += 1) {
+        const a0 = ((deg - 90.6) * Math.PI) / 180;
+        const a1 = ((deg - 89.4) * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, outerR, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = `hsl(${deg}, 88%, ${ringLight}%)`;
+        ctx.fill();
+      }
+
+      // 飽和度模式：疊加中心白色/灰色漸層呈現 0% -> 100% 飽和度變化
+      if (topic.mode === 'saturation' || topic.mode === 'roles') {
+        const radGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, outerR);
+        radGrad.addColorStop(0, 'rgba(135, 138, 136, 1)');
+        radGrad.addColorStop(1, 'rgba(135, 138, 136, 0)');
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = radGrad;
+        ctx.fill();
+
+        // 飽和度同心圓輔助線
+        const targetR = (0.12 + (modalState.extra / 100) * 0.74) * outerR;
+        ctx.beginPath();
+        ctx.arc(cx, cy, targetR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // 挖空內圈形成經典色環
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+        ctx.fillStyle = surfaceColor;
+        ctx.fill();
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    // 2. 冷暖色分界線
+    if (topic.mode === 'warm-cool') {
+      const aTop = ((-90) * Math.PI) / 180;
+      const aBot = ((90) * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx + outerR * Math.cos(aTop), cy + outerR * Math.sin(aTop));
+      ctx.lineTo(cx + outerR * Math.cos(aBot), cy + outerR * Math.sin(aBot));
+      ctx.strokeStyle = textColor;
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.fillText('暖色 →', cx + 30, cy - 8);
+      ctx.fillText('← 冷色', cx - 30, cy + 14);
+    }
+
+    // 3. 計算節點座標並繪製幾何連線
+    const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
+    modalState.demoColors = nodes.map((n) => ({
+      hex: hslToHex(n.h, n.s, n.l),
+      tag: n.tag,
+      ratio: n.ratio || Math.round(100 / nodes.length),
+      h: n.h,
+      s: n.s,
+      l: n.l,
+    }));
+
+    if (topic.mode !== 'ratio') {
+      const pts = nodes.map((n) => {
+        const rad = (n.h * Math.PI) / 180;
+        const r = outerR * (n.radiusRatio ?? 0.78);
+        return {
+          x: cx + r * Math.sin(rad),
+          y: cy - r * Math.cos(rad),
+          hex: hslToHex(n.h, n.s, n.l),
+          h: n.h,
+        };
+      });
+
+      if (pts.length >= 2) {
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        if (pts.length >= 3) ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        if (pts.length >= 3) ctx.fill();
+        ctx.strokeStyle = textColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(pts[0].x, pts[0].y);
+        ctx.strokeStyle = textColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // 繪製節點圓點
+      pts.forEach((p, idx) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, idx === 0 ? 10 : 8, 0, Math.PI * 2);
+        ctx.fillStyle = p.hex;
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      // 中央狀態文字
+      if (innerR > 0) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (topic.mode === 'readability' && modalState.demoColors.length >= 2) {
+          const bgHex = modalState.demoColors[0].hex;
+          const fgHex = modalState.demoColors[1].hex;
+          const contrast = getContrast(fgHex, bgHex);
+          ctx.beginPath();
+          ctx.arc(cx, cy, innerR - 6, 0, Math.PI * 2);
+          ctx.fillStyle = bgHex;
+          ctx.fill();
+          ctx.fillStyle = fgHex;
+          ctx.font = 'bold 18px system-ui, sans-serif';
+          ctx.fillText('Aa 閱讀', cx, cy - 8);
+          ctx.font = '11px monospace';
+          ctx.fillText(`${contrast.toFixed(1)} : 1`, cx, cy + 12);
+        } else {
+          const primaryHex = modalState.demoColors[0].hex;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.fillStyle = primaryHex;
+          ctx.fill();
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = textColor;
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(`${modalState.hue}°`, cx, cy + 35);
+        }
+      }
+    }
+
+    // 4. 更新下方示範色票卡片
+    els.modalSwatches.innerHTML = '';
+    modalState.demoColors.forEach((item) => {
+      const rgb = hexToRgb(item.hex);
+      const card = document.createElement('div');
+      card.className = 'modal-swatch';
+
+      const colorBox = document.createElement('div');
+      colorBox.className = 'modal-swatch-color';
+      colorBox.style.background = item.hex;
+      colorBox.style.color = readableTextOn(item.hex);
+      colorBox.textContent = item.tag;
+
+      const meta = document.createElement('div');
+      meta.className = 'modal-swatch-meta';
+      meta.innerHTML = `
+        <strong>${item.hex}</strong>
+        <span class="muted">RGB(${rgb.r}, ${rgb.g}, ${rgb.b})</span>
+        <span class="muted">HSL(${item.h}°, ${item.s}%, ${item.l}%)</span>
+      `;
+
+      card.append(colorBox, meta);
+      els.modalSwatches.appendChild(card);
+    });
+  }
+
+  function openLearnTopic(topicKey) {
+    const topic = LEARN_TOPICS[topicKey];
+    if (!topic || !els.learnModal) return;
+
+    modalState.topicKey = topicKey;
+    modalState.hue = topic.defaultHue ?? 155;
+    modalState.extra = topic.extraDefault ?? 70;
+
+    els.modalCategory.textContent = topic.category;
+    els.modalTitle.textContent = topic.title;
+    els.modalDesc.textContent = topic.desc;
+
+    els.modalHue.value = String(modalState.hue);
+    els.modalHueValue.textContent = `${modalState.hue}°`;
+
+    if (topic.extraLabel) {
+      els.modalExtraControl.hidden = false;
+      els.modalExtraLabel.textContent = topic.extraLabel;
+      els.modalExtraSlider.value = String(modalState.extra);
+      els.modalExtraValue.textContent = `${modalState.extra}%`;
+    } else {
+      els.modalExtraControl.hidden = true;
+    }
+
+    renderModalWheel();
+
+    if (typeof els.learnModal.showModal === 'function') {
+      if (!els.learnModal.open) els.learnModal.showModal();
+    } else {
+      els.learnModal.setAttribute('open', '');
+    }
+  }
+
+  function closeLearnModal() {
+    if (!els.learnModal) return;
+    if (typeof els.learnModal.close === 'function') {
+      els.learnModal.close();
+    } else {
+      els.learnModal.removeAttribute('open');
+    }
+  }
+
+  function initLearnInteractions() {
+    if (!els.learn) return;
+
+    els.learn.querySelectorAll('dt[data-topic]').forEach((dt) => {
+      const topicKey = dt.dataset.topic;
+      const dd = dt.nextElementSibling && dt.nextElementSibling.tagName === 'DD' ? dt.nextElementSibling : null;
+
+      dt.setAttribute('tabindex', '0');
+      dt.setAttribute('role', 'button');
+
+      const trigger = () => openLearnTopic(topicKey);
+      dt.addEventListener('click', trigger);
+      dt.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          trigger();
+        }
+      });
+
+      if (dd) {
+        dd.setAttribute('data-topic-desc', topicKey);
+        dd.addEventListener('click', trigger);
+        dd.addEventListener('mouseenter', () => dt.classList.add('is-hovered'));
+        dd.addEventListener('mouseleave', () => dt.classList.remove('is-hovered'));
+        dt.addEventListener('mouseenter', () => dd.classList.add('is-hovered'));
+        dt.addEventListener('mouseleave', () => dd.classList.remove('is-hovered'));
+      }
+    });
+
+    if (els.modalClose) els.modalClose.addEventListener('click', closeLearnModal);
+    if (els.modalDone) els.modalDone.addEventListener('click', closeLearnModal);
+
+    if (els.learnModal) {
+      els.learnModal.addEventListener('click', (e) => {
+        if (e.target === els.learnModal) closeLearnModal();
+      });
+    }
+
+    if (els.modalHue) {
+      els.modalHue.addEventListener('input', () => {
+        modalState.hue = Number(els.modalHue.value);
+        els.modalHueValue.textContent = `${modalState.hue}°`;
+        renderModalWheel();
+      });
+    }
+
+    if (els.modalExtraSlider) {
+      els.modalExtraSlider.addEventListener('input', () => {
+        modalState.extra = Number(els.modalExtraSlider.value);
+        els.modalExtraValue.textContent = `${modalState.extra}%`;
+        renderModalWheel();
+      });
+    }
+
+    if (els.modalWheel) {
+      let draggingModalWheel = false;
+      const updateFromModalWheel = (clientX, clientY) => {
+        const rect = els.modalWheel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let deg = Math.round((Math.atan2(clientX - cx, -(clientY - cy)) * 180) / Math.PI);
+        if (deg < 0) deg += 360;
+        modalState.hue = deg;
+        els.modalHue.value = String(deg);
+        els.modalHueValue.textContent = `${deg}°`;
+        renderModalWheel();
+      };
+
+      els.modalWheel.addEventListener('pointerdown', (e) => {
+        draggingModalWheel = true;
+        els.modalWheel.setPointerCapture(e.pointerId);
+        updateFromModalWheel(e.clientX, e.clientY);
+      });
+      els.modalWheel.addEventListener('pointermove', (e) => {
+        if (!draggingModalWheel) return;
+        updateFromModalWheel(e.clientX, e.clientY);
+      });
+      els.modalWheel.addEventListener('pointerup', () => {
+        draggingModalWheel = false;
+      });
+    }
+
+    if (els.modalApply) {
+      els.modalApply.addEventListener('click', () => {
+        const samples = modalState.demoColors;
+        if (!samples || samples.length === 0) return;
+
+        // 若示範只有 1 色，自動補上浅背景與深文字形成完整可用調色盤
+        let nextColors;
+        if (samples.length === 1) {
+          const base = samples[0];
+          nextColors = [
+            createColorItem(hslToHex(base.h, 16, 92), false, 60),
+            createColorItem(base.hex, false, 30),
+            createColorItem(hslToHex((base.h + 180) % 360, 68, 48), false, 10),
+          ];
+        } else {
+          nextColors = samples.slice(0, MAX_COLORS).map((c) => createColorItem(c.hex, false, c.ratio));
+          const sum = nextColors.reduce((a, b) => a + b.ratio, 0);
+          if (sum !== 100) {
+            nextColors[0].ratio += 100 - sum;
+          }
+        }
+
+        const topic = LEARN_TOPICS[modalState.topicKey];
+        state.colors = nextColors;
+        state.activeIndex = 0;
+        state.baseIndex = 0;
+        if (topic?.scheme) state.scheme = topic.scheme;
+        state.preset = 'custom';
+        state.linkMode = 'linked';
+        assignRolesSmart();
+        pushHistory();
+        closeLearnModal();
+        window.location.hash = '#studio';
+        renderAll();
+      });
+    }
+  }
+
   // ---------- 導覽分頁切換 (#studio / #learn) ----------
   function syncRoute() {
     const isLearn = window.location.hash === '#learn';
@@ -1250,6 +1914,9 @@
     document.body.classList.toggle('dark', isDark);
     els.theme.setAttribute('aria-label', isDark ? '切換淺色模式' : '切換深色模式');
     els.theme.innerHTML = isDark ? '☀ <span>淺色</span>' : '☾ <span>深色</span>';
+    if (els.learnModal && els.learnModal.open) {
+      renderModalWheel();
+    }
   }
 
   // ---------- 事件綁定 ----------
@@ -1459,6 +2126,7 @@
   if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     setDarkMode(true);
   }
+  initLearnInteractions();
   assignRolesByRatio();
   pushHistory();
   syncRoute();
