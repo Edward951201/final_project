@@ -1278,12 +1278,13 @@
   // ==========================================================================
   // 站內「網頁編輯」分頁（載入原預覽網站、視覺化新增框/文字/改色、即時同步預覽與下載 HTML）
   // ==========================================================================
-  const webEditorState = {
+ const webEditorState = {
     initialized: false,
     dirty: false,
     selectedEl: null,
     lastPickedHex: '#405B50',
     rawOriginalCss: '',
+    originalBodyHtml: '',
     syncTimer: null,
   };
 
@@ -1576,13 +1577,16 @@ window.addEventListener('message', function(e) {
 
   function resetWebEditorCanvas() {
     if (!els.weCanvas) return;
-    const { cssText, bodyHtml } = extractOriginalPreviewData();
-    webEditorState.rawOriginalCss = cssText;
+    if (!webEditorState.originalBodyHtml) {
+      const { cssText, bodyHtml } = extractOriginalPreviewData();
+      webEditorState.rawOriginalCss = cssText;
+      webEditorState.originalBodyHtml = bodyHtml;
+    }
     if (els.weScopedStyle) {
-      els.weScopedStyle.textContent = scopeCssToContainer(cssText, '#weCanvas');
+      els.weScopedStyle.textContent = scopeCssToContainer(webEditorState.rawOriginalCss, '#weCanvas');
     }
     els.weCanvas.removeAttribute('style');
-    els.weCanvas.innerHTML = bodyHtml;
+    els.weCanvas.innerHTML = webEditorState.originalBodyHtml;
     syncEditorThemeVars();
     enhanceCanvasElements();
     selectEditorElement(els.weCanvas);
