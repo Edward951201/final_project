@@ -448,6 +448,7 @@
     wePickText: document.getElementById('wePickText'),
     wePickBorder: document.getElementById('wePickBorder'),
     weTransparentBg: document.getElementById('weTransparentBg'),
+    weSyncTarget: document.getElementById('weSyncTarget'),
     weSendToPalette: document.getElementById('weSendToPalette'),
     weStatus: document.getElementById('weStatus'),
     weScopedStyle: document.getElementById('weScopedStyle'),
@@ -772,6 +773,37 @@
   }
 
   // ---------- 畫面渲染函式 ----------
+  function syncPaletteRowLabels(skipPctIdx = -1) {
+    els.palette.querySelectorAll('.color-row').forEach((rEl, rIdx) => {
+      const c = state.colors[rIdx];
+      if (!c) return;
+      rEl.querySelector('.color-name small').textContent = `${c.hex} · ${c.ratio}%`;
+      if (rIdx !== skipPctIdx) {
+        rEl.querySelector('.pct').value = String(c.ratio);
+      }
+      rEl.querySelector('.row-range').value = String(c.ratio);
+    });
+  }
+
+  function applyRatioChange(idx, val, commitHistory = false, skipPctSync = false) {
+    if (state.ratioMode === 'auto') {
+      setAutoRatio(idx, val);
+    } else {
+      state.colors[idx].ratio = val;
+      state.preset = 'custom';
+    }
+    if (state.linkMode === 'linked') assignRolesByRatio();
+
+    syncPaletteRowLabels(skipPctSync ? idx : -1);
+    renderRatios();
+    renderValues();
+    updatePreview();
+    if (commitHistory) {
+      pushHistory();
+      renderRoles();
+    }
+  }
+
   function renderPalette() {
     els.count.textContent = `${state.colors.length} / ${MAX_COLORS} 色`;
     els.add.disabled = state.colors.length >= MAX_COLORS;
@@ -810,17 +842,16 @@
       pctInput.step = '1';
       pctInput.value = String(color.ratio);
       pctInput.setAttribute('aria-label', `顏色 ${idx + 1} 比例百分比`);
+      pctInput.addEventListener('input', () => {
+        const raw = pctInput.value.trim();
+        if (raw === '' || Number.isNaN(Number(raw))) return;
+        const val = clamp(Math.round(Number(raw)), 0, 100);
+        applyRatioChange(idx, val, false, true);
+      });
       pctInput.addEventListener('change', () => {
         const val = clamp(Math.round(Number(pctInput.value) || 0), 0, 100);
-        if (state.ratioMode === 'auto') {
-          setAutoRatio(idx, val);
-        } else {
-          state.colors[idx].ratio = val;
-          state.preset = 'custom';
-        }
-        if (state.linkMode === 'linked') assignRolesByRatio();
-        pushHistory();
-        renderAll();
+        pctInput.value = String(val);
+        applyRatioChange(idx, val, true, false);
       });
 
       const lockBtn = document.createElement('button');
@@ -869,24 +900,7 @@
       range.value = String(color.ratio);
       range.setAttribute('aria-label', `調整顏色 ${idx + 1} 比例滑桿`);
       range.addEventListener('input', () => {
-        const val = Number(range.value);
-        if (state.ratioMode === 'auto') {
-          setAutoRatio(idx, val);
-        } else {
-          state.colors[idx].ratio = val;
-          state.preset = 'custom';
-        }
-        if (state.linkMode === 'linked') assignRolesByRatio();
-        renderRatios();
-        renderValues();
-        updatePreview();
-        els.palette.querySelectorAll('.color-row').forEach((rEl, rIdx) => {
-          const c = state.colors[rIdx];
-          if (!c) return;
-          rEl.querySelector('.color-name small').textContent = `${c.hex} · ${c.ratio}%`;
-          rEl.querySelector('.pct').value = String(c.ratio);
-          if (rIdx !== idx) rEl.querySelector('.row-range').value = String(c.ratio);
-        });
+        applyRatioChange(idx, Number(range.value), false, false);
       });
       range.addEventListener('change', () => {
         pushHistory();
@@ -930,13 +944,13 @@
     els.wheelDot.style.top = `${dotY}%`;
     els.wheel.setAttribute('aria-valuenow', String(active.h));
 
-    els.r.value = String(rgb.r);
-    els.g.value = String(rgb.g);
-    els.b.value = String(rgb.b);
+    if (document.activeElement !== els.r) els.r.value = String(rgb.r);
+    if (document.activeElement !== els.g) els.g.value = String(rgb.g);
+    if (document.activeElement !== els.b) els.b.value = String(rgb.b);
 
-    els.h.value = String(active.h);
-    els.s.value = String(active.s);
-    els.l.value = String(active.l);
+    if (document.activeElement !== els.h) els.h.value = String(active.h);
+    if (document.activeElement !== els.s) els.s.value = String(active.s);
+    if (document.activeElement !== els.l) els.l.value = String(active.l);
 
     els.sat.value = String(active.s);
     els.satValue.textContent = `${active.s}%`;
@@ -1263,13 +1277,16 @@
   }
 
   // ==========================================================================
-  // 站內「網頁編輯」分頁（載入原預覽網站、視覺化新增框/文字/改色、下載 HTML）
+  // 站內「網頁編輯」分頁（載入原預覽網站、視覺化新增框/文字/改色、即時同步預覽與下載 HTML）
   // ==========================================================================
   const webEditorState = {
     initialized: false,
+    dirty: false,
     selectedEl: null,
     lastPickedHex: '#405B50',
     rawOriginalCss: '',
+    originalBodyHtml: '',
+    syncTimer: null,
   };
 
   function scopeCssToContainer(rawCss, containerSelector) {
@@ -1365,8 +1382,9 @@
 
     const type = target.getAttribute('data-we-editable') || 'page';
     const name = target.getAttribute('data-we-name') || '元素';
+    const targetMode = type === 'text' ? 'text' : 'bg';
     if (els.weStatus) els.weStatus.textContent = `目前選取：${name}`;
-    if (els.weColorTarget) els.weColorTarget.value = type === 'text' ? 'text' : 'bg';
+    if (els.weColorTarget) els.weColorTarget.value = targetMode;
 
     const comp = getComputedStyle(target);
     const bgHex = rgbStringToHex(comp.backgroundColor);
@@ -1376,6 +1394,14 @@
     if (textHex && els.wePickText) els.wePickText.value = textHex;
     if (borderHex && els.wePickBorder) els.wePickBorder.value = borderHex;
 
+    if (targetMode === 'text' && textHex) {
+      webEditorState.lastPickedHex = textHex;
+    } else if (bgHex) {
+      webEditorState.lastPickedHex = bgHex;
+    } else if (textHex) {
+      webEditorState.lastPickedHex = textHex;
+    }
+
     const isRootPage = target === els.weCanvas;
     if (els.weMoveUp) els.weMoveUp.disabled = isRootPage;
     if (els.weMoveDown) els.weMoveDown.disabled = isRootPage;
@@ -1383,20 +1409,21 @@
     if (els.weDelete) els.weDelete.disabled = isRootPage;
   }
 
-  function applyEditorColor(mode, hex) {
+  function applyEditorColor(mode, hex, paletteIndex = -1) {
     const target = webEditorState.selectedEl || els.weCanvas;
     if (!target) return;
     webEditorState.lastPickedHex = hex;
+    const cssColorValue = paletteIndex >= 0 ? `var(--color-${paletteIndex + 1})` : hex;
 
     if (mode === 'bg') {
-      target.style.backgroundColor = hex;
+      target.style.backgroundColor = cssColorValue;
       if (els.wePickBg) els.wePickBg.value = hex;
     } else if (mode === 'text') {
-      target.style.color = hex;
+      target.style.color = cssColorValue;
       if (els.wePickText) els.wePickText.value = hex;
     } else if (mode === 'border') {
       if (target !== els.weCanvas) {
-        target.style.borderColor = hex;
+        target.style.borderColor = cssColorValue;
         if (!target.style.borderWidth || target.style.borderWidth === '0px') {
           target.style.borderStyle = 'solid';
           target.style.borderWidth = '1px';
@@ -1404,6 +1431,7 @@
       }
       if (els.wePickBorder) els.wePickBorder.value = hex;
     }
+    syncEditorToPreview();
   }
 
   function getEditorInsertContainer() {
@@ -1465,34 +1493,33 @@
       btn.style.backgroundColor = c.hex;
       btn.title = `顏色 ${idx + 1} (${c.hex})`;
       btn.addEventListener('click', () => {
-        applyEditorColor(els.weColorTarget?.value || 'bg', c.hex);
+        applyEditorColor(els.weColorTarget?.value || 'bg', c.hex, idx);
       });
       els.weSwatches.appendChild(btn);
     });
-  }
 
-  function resetWebEditorCanvas() {
-    if (!els.weCanvas) return;
-    const { cssText, bodyHtml } = extractOriginalPreviewData();
-    webEditorState.rawOriginalCss = cssText;
-    if (els.weScopedStyle) {
-      els.weScopedStyle.textContent = scopeCssToContainer(cssText, '#weCanvas');
+    if (els.weSyncTarget) {
+      const prevVal = els.weSyncTarget.value;
+      els.weSyncTarget.innerHTML = '';
+      if (state.colors.length < MAX_COLORS) {
+        const newOpt = document.createElement('option');
+        newOpt.value = 'new';
+        newOpt.textContent = '＋ 新增為新色票';
+        els.weSyncTarget.appendChild(newOpt);
+      }
+      state.colors.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `覆蓋顏色 ${idx + 1} (${c.hex})`;
+        els.weSyncTarget.appendChild(opt);
+      });
+      const hasPrev = Array.from(els.weSyncTarget.options).some((o) => o.value === prevVal);
+      els.weSyncTarget.value = hasPrev ? prevVal : els.weSyncTarget.options[0]?.value || '0';
     }
-    els.weCanvas.removeAttribute('style');
-    els.weCanvas.innerHTML = bodyHtml;
-    syncEditorThemeVars();
-    enhanceCanvasElements();
-    selectEditorElement(els.weCanvas);
   }
 
-  function initWebEditorIfNeeded() {
-    if (webEditorState.initialized || !els.weCanvas) return;
-    webEditorState.initialized = true;
-    resetWebEditorCanvas();
-  }
-
-  function downloadEditedHtml() {
-    if (!els.weCanvas) return;
+  function buildEditedHtmlDocument(includeLiveBridge = false) {
+    if (!els.weCanvas) return buildFallbackPreviewHTML();
     const cleanRoot = els.weCanvas.cloneNode(true);
     const stripAttrs = (node) => {
       if (node.nodeType !== 1) return;
@@ -1521,7 +1548,28 @@
     if (customText) bodyInlineParts.push(`color: ${customText};`);
     const bodyStyleAttr = bodyInlineParts.length ? ` style="${bodyInlineParts.join(' ')}"` : '';
 
-    const outputHtml = [
+    const bridgeScript = includeLiveBridge
+      ? `<script>
+window.addEventListener('message', function(e) {
+  if (!e.data || e.data.type !== 'color-studio:update') return;
+  var r = e.data.roles || {};
+  var root = document.documentElement.style;
+  if (r.bg) root.setProperty('--bg', r.bg);
+  if (r.surface) root.setProperty('--surface', r.surface);
+  if (r.border) root.setProperty('--border', r.border);
+  if (r.text) root.setProperty('--text', r.text);
+  if (r.muted) root.setProperty('--muted', r.muted);
+  if (r.primary) root.setProperty('--primary', r.primary);
+  if (r.accent) root.setProperty('--accent', r.accent);
+  if (r.accentText) root.setProperty('--accent-text', r.accentText);
+  (e.data.palette || []).forEach(function(c, i) {
+    root.setProperty('--color-' + (i + 1), c.hex);
+  });
+});
+</script>`
+      : '';
+
+    return [
       '<!doctype html>',
       '<html lang="zh-Hant">',
       '<head>',
@@ -1536,10 +1584,56 @@
       '</head>',
       `<body${bodyStyleAttr}>`,
       cleanRoot.innerHTML.trim(),
+      bridgeScript,
       '</body>',
       '</html>',
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
 
+  function syncEditorToPreview() {
+    if (!webEditorState.initialized || !els.preview) return;
+    webEditorState.dirty = true;
+    els.preview.srcdoc = buildEditedHtmlDocument(true);
+  }
+
+  function scheduleEditorSync() {
+    webEditorState.dirty = true;
+    clearTimeout(webEditorState.syncTimer);
+    webEditorState.syncTimer = setTimeout(syncEditorToPreview, 120);
+  }
+
+  function resetWebEditorCanvas() {
+    if (!els.weCanvas) return;
+    if (!webEditorState.originalBodyHtml) {
+      const { cssText, bodyHtml } = extractOriginalPreviewData();
+      webEditorState.rawOriginalCss = cssText;
+      webEditorState.originalBodyHtml = bodyHtml;
+    }
+    if (els.weScopedStyle) {
+      els.weScopedStyle.textContent = scopeCssToContainer(webEditorState.rawOriginalCss, '#weCanvas');
+    }
+    els.weCanvas.removeAttribute('style');
+    els.weCanvas.innerHTML = webEditorState.originalBodyHtml;
+    syncEditorThemeVars();
+    enhanceCanvasElements();
+    selectEditorElement(els.weCanvas);
+    if (webEditorState.dirty) {
+      syncEditorToPreview();
+      webEditorState.dirty = false;
+    }
+  }
+
+  function initWebEditorIfNeeded() {
+    if (webEditorState.initialized || !els.weCanvas) return;
+    webEditorState.initialized = true;
+    resetWebEditorCanvas();
+  }
+
+  function downloadEditedHtml() {
+    if (!els.weCanvas) return;
+    const outputHtml = buildEditedHtmlDocument(false);
     const blob = new Blob([outputHtml], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1912,8 +2006,8 @@
     }
 
     if (topic.mode === 'warm-cool') {
-      const aTop = ((-90) * Math.PI) / 180;
-      const aBot = ((90) * Math.PI) / 180;
+      const aTop = (-90 * Math.PI) / 180;
+      const aBot = (90 * Math.PI) / 180;
       ctx.beginPath();
       ctx.moveTo(cx + outerR * Math.cos(aTop), cy + outerR * Math.sin(aTop));
       ctx.lineTo(cx + outerR * Math.cos(aBot), cy + outerR * Math.sin(aBot));
@@ -2225,6 +2319,9 @@
     });
 
     if (route === 'studio') {
+      if (webEditorState.dirty) {
+        syncEditorToPreview();
+      }
       resizePreviewFrame();
     } else if (route === 'editor') {
       initWebEditorIfNeeded();
@@ -2332,14 +2429,22 @@
   });
 
   [els.r, els.g, els.b].forEach((input) => {
+    input.addEventListener('input', () => {
+      if (els.r.value === '' || els.g.value === '' || els.b.value === '') return;
+      updateActiveColorFromRgb(Number(els.r.value), Number(els.g.value), Number(els.b.value), false);
+    });
     input.addEventListener('change', () => {
-      updateActiveColorFromRgb(Number(els.r.value), Number(els.g.value), Number(els.b.value), true);
+      updateActiveColorFromRgb(Number(els.r.value) || 0, Number(els.g.value) || 0, Number(els.b.value) || 0, true);
     });
   });
 
   [els.h, els.s, els.l].forEach((input) => {
+    input.addEventListener('input', () => {
+      if (els.h.value === '' || els.s.value === '' || els.l.value === '') return;
+      updateActiveColorFromHsl(Number(els.h.value), Number(els.s.value), Number(els.l.value), false);
+    });
     input.addEventListener('change', () => {
-      updateActiveColorFromHsl(Number(els.h.value), Number(els.s.value), Number(els.l.value), true);
+      updateActiveColorFromHsl(Number(els.h.value) || 0, Number(els.s.value) || 0, Number(els.l.value) || 0, true);
     });
   });
 
@@ -2432,6 +2537,7 @@
   // 網頁編輯分頁事件綁定
   if (els.weBackStudio) {
     els.weBackStudio.addEventListener('click', () => {
+      syncEditorToPreview();
       window.location.hash = '#studio';
     });
   }
@@ -2443,6 +2549,7 @@
       container.appendChild(box);
       selectEditorElement(box);
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      syncEditorToPreview();
     });
   }
 
@@ -2456,6 +2563,7 @@
       els.weCanvas.appendChild(grid);
       selectEditorElement(grid);
       grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      syncEditorToPreview();
     });
   }
 
@@ -2472,6 +2580,7 @@
       container.appendChild(h2);
       selectEditorElement(h2);
       h2.focus();
+      syncEditorToPreview();
     });
   }
 
@@ -2488,6 +2597,7 @@
       container.appendChild(p);
       selectEditorElement(p);
       p.focus();
+      syncEditorToPreview();
     });
   }
 
@@ -2505,6 +2615,7 @@
       container.appendChild(btn);
       selectEditorElement(btn);
       btn.focus();
+      syncEditorToPreview();
     });
   }
 
@@ -2513,7 +2624,10 @@
       const sel = webEditorState.selectedEl;
       if (!sel || sel === els.weCanvas) return;
       const prev = sel.previousElementSibling;
-      if (prev) sel.parentNode.insertBefore(sel, prev);
+      if (prev) {
+        sel.parentNode.insertBefore(sel, prev);
+        syncEditorToPreview();
+      }
     });
   }
 
@@ -2522,7 +2636,10 @@
       const sel = webEditorState.selectedEl;
       if (!sel || sel === els.weCanvas) return;
       const next = sel.nextElementSibling;
-      if (next) sel.parentNode.insertBefore(next, sel);
+      if (next) {
+        sel.parentNode.insertBefore(next, sel);
+        syncEditorToPreview();
+      }
     });
   }
 
@@ -2534,6 +2651,7 @@
       clone.removeAttribute('data-we-selected');
       sel.parentNode.insertBefore(clone, sel.nextSibling);
       selectEditorElement(clone);
+      syncEditorToPreview();
     });
   }
 
@@ -2543,6 +2661,7 @@
       if (!sel || sel === els.weCanvas) return;
       selectEditorElement(els.weCanvas);
       sel.remove();
+      syncEditorToPreview();
     });
   }
 
@@ -2569,15 +2688,65 @@
       const sel = webEditorState.selectedEl;
       if (sel && sel !== els.weCanvas) {
         sel.style.backgroundColor = 'transparent';
+        syncEditorToPreview();
       }
+    });
+  }
+
+  if (els.weColorTarget) {
+    els.weColorTarget.addEventListener('change', () => {
+      const mode = els.weColorTarget.value;
+      if (mode === 'text' && els.wePickText) webEditorState.lastPickedHex = els.wePickText.value;
+      else if (mode === 'border' && els.wePickBorder) webEditorState.lastPickedHex = els.wePickBorder.value;
+      else if (els.wePickBg) webEditorState.lastPickedHex = els.wePickBg.value;
     });
   }
 
   if (els.weSendToPalette) {
     els.weSendToPalette.addEventListener('click', () => {
-      updateActiveColorFromHex(webEditorState.lastPickedHex, true);
+      const hex = normalizeHex(webEditorState.lastPickedHex);
+      if (!hex) return;
+
+      const syncMode = els.weSyncTarget?.value || 'new';
+      let targetIdx = -1;
+      let statusLabel = '';
+
+      if (syncMode === 'new' && state.colors.length < MAX_COLORS) {
+        const existingIdx = state.colors.findIndex((c) => c.hex === hex);
+        if (existingIdx >= 0) {
+          targetIdx = existingIdx;
+          state.activeIndex = targetIdx;
+          statusLabel = `✓ 已在顏色 ${targetIdx + 1}`;
+        } else {
+          state.colors.push(createColorItem(hex, false, 0));
+          targetIdx = state.colors.length - 1;
+          state.activeIndex = targetIdx;
+          statusLabel = `✓ 已新增顏色 ${targetIdx + 1}`;
+        }
+      } else {
+        targetIdx = clamp(Number(syncMode) || 0, 0, state.colors.length - 1);
+        const rgb = hexToRgb(hex);
+        const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        const item = state.colors[targetIdx];
+        item.hex = hex;
+        item.h = hsl.h;
+        item.s = hsl.s;
+        item.l = hsl.l;
+        state.activeIndex = targetIdx;
+        statusLabel = `✓ 已更新顏色 ${targetIdx + 1}`;
+      }
+
+      // 僅將目前選取的元素綁定到此色票變數，不改動全域背景/主色/文字角色
+      const sel = webEditorState.selectedEl;
+      if (sel && sel !== els.weCanvas && targetIdx >= 0) {
+        applyEditorColor(els.weColorTarget?.value || 'bg', hex, targetIdx);
+      }
+
+      pushHistory();
+      renderAll();
+
       const old = els.weSendToPalette.textContent;
-      els.weSendToPalette.textContent = `✓ 已更新顏色 ${state.activeIndex + 1}`;
+      els.weSendToPalette.textContent = statusLabel;
       setTimeout(() => {
         els.weSendToPalette.textContent = old;
       }, 1200);
@@ -2594,6 +2763,8 @@
         selectEditorElement(els.weCanvas);
       }
     });
+
+    els.weCanvas.addEventListener('input', scheduleEditorSync);
   }
 
   els.preview.addEventListener('load', () => {
