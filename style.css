@@ -526,6 +526,10 @@ button.mini[aria-pressed="true"] {
   background: #ffffff;
 }
 
+.frame-shell[data-transparent-bg="true"] {
+  background: transparent;
+}
+
 #preview {
   border: 0;
   display: block;
