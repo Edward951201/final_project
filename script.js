@@ -32,7 +32,7 @@
     {
       title: '背景與區塊',
       items: [
-        { key: 'bg', label: '頁面背景' },
+        { key: 'bg', label: '主色背景' },
         { key: 'surface', label: '卡片表面' },
         { key: 'border', label: '邊框分隔' },
       ],
@@ -42,7 +42,7 @@
       items: [
         { key: 'text', label: '主要文字' },
         { key: 'muted', label: '次要文字' },
-        { key: 'primary', label: '品牌主色' },
+        { key: 'primary', label: '輔助結構色' },
         { key: 'accent', label: '強調按鈕' },
         { key: 'accentText', label: '按鈕文字' },
       ],
@@ -50,10 +50,12 @@
   ];
 
   const CONTRAST_PAIRS = [
-    { fg: 'text', bg: 'bg', label: '主要文字 / 頁面背景', minAA: 4.5 },
-    { fg: 'muted', bg: 'bg', label: '次要文字 / 頁面背景', minAA: 4.5 },
-    { fg: 'accentText', bg: 'accent', label: '按鈕文字 / 強調按鈕', minAA: 4.5 },
-    { fg: 'primary', bg: 'bg', label: '品牌主色 / 頁面背景', minAA: 3.0 },
+    { fg: 'text', bg: 'bg', label: '主要文字 / 頁面背景' },
+    { fg: 'muted', bg: 'bg', label: '次要文字 / 頁面背景' },
+    { fg: 'muted', bg: 'surface', label: '內文 / 卡片表面' },
+    { fg: 'primary', bg: 'surface', label: '標題 / 卡片表面' },
+    { fg: 'accentText', bg: 'accent', label: '按鈕文字 / 強調按鈕' },
+    { fg: 'surface', bg: 'primary', label: '識別卡文字 / 輔助色' },
   ];
 
   const LEARN_TOPICS = {
@@ -92,14 +94,14 @@
     rgb: {
       category: '色彩模型',
       title: 'RGB 三原色光模型',
-      desc: '色環上的 0°（紅）、120°（綠）、240°（藍）構成螢幕顯示的三原色光，透過 0–255 數值疊加出各種色彩。',
+      desc: '紅、綠、藍固定在 0°、120°、240°。調整 S 與 L，觀察每張色票的 RGB 通道強度（數值 ÷ 255）。',
       defaultHue: 0,
       mode: 'model-rgb',
     },
     hsl: {
       category: '色彩模型',
       title: 'HSL 直覺色彩模型',
-      desc: 'HSL 對應色環的三個維度：H 為圓周角度（0–359°）、S 為離圓心的距離（0–100%）、L 為明暗程度（0–100%），最適合設計師微調配色。',
+      desc: 'H 是色相角度，S 是飽和度。沿色盤轉動改變 H，拉近圓心降低 S。調整 L 可讓整張色盤變亮或變暗。',
       defaultHue: 155,
       mode: 'model-hsl',
     },
@@ -162,28 +164,28 @@
     ratio: {
       category: '比例與網頁應用',
       title: '60–30–10 黃金比例法則',
-      desc: '將色環依視覺面積分配為 60% 主背景色、30% 輔助結構色、10% 強調焦點色，避免畫面色彩互相搶戲。',
+      desc: '拖曳色票下方的滑桿，觀察各色佔據的面積。其餘色票會自動分配，總和維持 100%。',
       defaultHue: 155,
       mode: 'ratio',
     },
     roles: {
       category: '比例與網頁應用',
       title: '主色、輔助色與強調色定位',
-      desc: '主色通常位於高明度低飽和區域（保護眼睛）；輔助色取中明度建立卡片與導覽；強調色取高飽和度吸引點擊。',
+      desc: '改變色票的面積排序，觀察顏色如何自動套用至主背景、輔助標題和強調按鈕。',
       defaultHue: 155,
       mode: 'roles',
     },
     'warm-cool': {
       category: '比例與網頁應用',
       title: '冷暖色系分布',
-      desc: '色環右側與上方（紅、橙、黃）屬於暖色系，傳遞熱情與活力；左側與下方（綠、青、藍）屬於冷色系，傳遞沉穩與科技感。',
+      desc: '沿著色環拖曳，和暖橙、冷藍的色票比較。冷暖感也會受到鄰近色彩影響。',
       defaultHue: 24,
       mode: 'warm-cool',
     },
     readability: {
       category: '比例與網頁應用',
       title: '文字與背景閱讀性（WCAG 對比度）',
-      desc: '網頁內文與背景的亮度對比度建議至少達到 4.5 : 1（AA 標準），確保在各種螢幕與光線下都能清晰閱讀。',
+      desc: '選擇文字與背景色。一般文字 AA / AAA 需 4.5 / 7，大字需 3 / 4.5。大字指 18 pt 或粗體 14 pt 以上。',
       defaultHue: 155,
       mode: 'readability',
       extraLabel: '背景明度',
@@ -312,7 +314,7 @@
     const rgb = hexToRgb(hex) || { r: 0, g: 0, b: 0 };
     const channel = (v) => {
       const c = v / 255;
-      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     };
     return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
   }
@@ -323,6 +325,20 @@
     const lighter = Math.max(l1, l2);
     const darker = Math.min(l1, l2);
     return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function contrastGrades(fg, bg) {
+    const ratio = getContrast(fg, bg);
+    const grade = (aa, aaa) => ratio >= aaa ? 'AAA' : ratio >= aa ? 'AA' : '未達 AA';
+    const rounded = ratio.toFixed(2);
+    const cutoff = [3, 4.5, 7].find(value => ratio < value && Number(rounded) >= value);
+    // 判定使用原始值，避免四捨五入把未達標的比值顯示成門檻值。
+    const label = (cutoff ? '＜' + cutoff.toFixed(2) : rounded) + ' : 1';
+    return { ratio, label, normal: grade(4.5, 7), large: grade(3, 4.5) };
+  }
+
+  function channelPercent(value) {
+    return Math.round(value / 255 * 100) + '%';
   }
 
   function readableTextOn(bgHex) {
@@ -455,6 +471,20 @@
     modalExtraSlider: document.getElementById('modalExtraSlider'),
     modalExtraValue: document.getElementById('modalExtraValue'),
     modalSwatches: document.getElementById('modalSwatches'),
+    modalHueControl: document.getElementById('modalHueControl'),
+    modalLightControl: document.getElementById('modalLightControl'),
+    modalLight: document.getElementById('modalLight'),
+    modalLightLabel: document.getElementById('modalLightLabel'),
+    modalLightValue: document.getElementById('modalLightValue'),
+    areaDemo: document.getElementById('areaDemo'),
+    roleDemo: document.getElementById('roleDemo'),
+    restoreLessonRatio: document.getElementById('restoreLessonRatio'),
+    modalContrast: document.getElementById('modalContrast'),
+    contrastColors: document.getElementById('contrastColors'),
+    lessonFg: document.getElementById('lessonFg'),
+    lessonFgHex: document.getElementById('lessonFgHex'),
+    lessonBg: document.getElementById('lessonBg'),
+    lessonBgHex: document.getElementById('lessonBgHex'),
     modalApply: document.getElementById('modalApply'),
     // 網頁編輯分頁元素
     weBackStudio: document.getElementById('weBackStudio'),
@@ -583,46 +613,27 @@
     });
   }
 
-  function setAutoRatio(changedIndex, newValue) {
-    const val = clamp(Math.round(newValue), 0, 100);
-    const others = state.colors
-      .map((c, idx) => ({ c, idx }))
-      .filter(({ idx }) => idx !== changedIndex);
+  function distributeRatios(weights, total = 100) {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const exact = weights.map(w => sum ? w * total / sum : total / weights.length);
+    const rounded = exact.map(Math.floor);
+    const remainder = total - rounded.reduce((a, b) => a + b, 0);
+    const order = exact.map((value, index) => ({ index, rest: value - rounded[index] }))
+      .sort((a, b) => b.rest - a.rest || a.index - b.index);
+    for (let i = 0; i < remainder; i++) rounded[order[i].index]++;
+    return rounded;
+  }
 
-    state.colors[changedIndex].ratio = val;
-    const remaining = 100 - val;
+  function balanceRatios(weights, index, value) {
+    const target = clamp(Math.round(value), 0, 100);
+    const result = distributeRatios(weights.filter((_, i) => i !== index), 100 - target);
+    result.splice(index, 0, target);
+    return result;
+  }
 
-    if (others.length === 0) {
-      state.colors[changedIndex].ratio = 100;
-      return;
-    }
-
-    const otherSum = others.reduce((sum, item) => sum + item.c.ratio, 0);
-    if (otherSum === 0) {
-      const even = Math.floor(remaining / others.length);
-      let rem = remaining - even * others.length;
-      others.forEach(({ c }) => {
-        c.ratio = even + (rem > 0 ? 1 : 0);
-        if (rem > 0) rem -= 1;
-      });
-    } else {
-      // 使用最大餘數法分配整數百分比，確保自動模式永遠精確合計 100%。
-      const rawShares = others.map(({ c }) =>
-        ((Math.max(0, Number(c.ratio) || 0) / otherSum) * remaining)
-      );
-      const shares = rawShares.map((share) => Math.floor(share));
-      const unitsLeft = remaining - shares.reduce((sum, share) => sum + share, 0);
-      const remainderOrder = rawShares
-        .map((share, index) => ({ index, remainder: share - shares[index] }))
-        .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
-
-      for (let i = 0; i < unitsLeft; i++) {
-        shares[remainderOrder[i].index] += 1;
-      }
-      others.forEach(({ c }, index) => {
-        c.ratio = shares[index];
-      });
-    }
+  function setAutoRatio(index, value, weights = state.colors.map(c => c.ratio)) {
+    const result = index === undefined ? distributeRatios(weights) : balanceRatios(weights, index, value);
+    state.colors.forEach((color, i) => { color.ratio = result[i]; });
     state.preset = 'custom';
   }
 
@@ -713,83 +724,35 @@
   }
 
   // ---------- 元素角色自動對應 ----------
-  function assignRolesSmart() {
-    const n = state.colors.length;
-    const byLumDesc = state.colors
-      .map((c, idx) => ({ idx, lum: getLuminance(c.hex), sat: c.s, ratio: c.ratio }))
-      .sort((a, b) => b.lum - a.lum);
-
-    const lightest = byLumDesc[0].idx;
-    const darkest = byLumDesc[n - 1].idx;
-
-    const bySatDesc = [...byLumDesc].sort((a, b) => b.sat - a.sat);
-    const mostVibrant = bySatDesc.find((x) => x.idx !== lightest)?.idx ?? bySatDesc[0].idx;
-    const secondary =
-      byLumDesc.find((x) => x.idx !== lightest && x.idx !== darkest)?.idx ?? darkest;
-
-    state.roles.bg = lightest;
-    state.roles.surface = lightest;
-    state.roles.text = darkest;
-    state.roles.muted = secondary;
-    state.roles.border = secondary;
-    state.roles.primary = secondary;
-    state.roles.accent = mostVibrant;
-
-    const accentHex = state.colors[mostVibrant].hex;
-    let bestTextIdx = lightest;
-    let bestContrast = -1;
-    state.colors.forEach((c, idx) => {
-      const contrast = getContrast(accentHex, c.hex);
-      if (contrast > bestContrast) {
-        bestContrast = contrast;
-        bestTextIdx = idx;
-      }
-    });
-    state.roles.accentText = bestTextIdx;
+  function locateRoles(colors, smart = false) {
+    const entries = colors.map((color, index) => ({ ...color, index }));
+    const byArea = (a, b) => b.ratio - a.ratio;
+    const calmness = color => 30 * getLuminance(color.hex) - 0.3 * color.s;
+    const [base, ...others] = entries.sort((a, b) =>
+      (smart ? 0 : byArea(a, b)) || calmness(b) - calmness(a) || byArea(a, b));
+    const contrast = color => getContrast(color.hex, base.hex);
+    const [structure, ...accents] = others.sort((a, b) =>
+      (smart ? 0 : byArea(a, b)) || contrast(b) - contrast(a));
+    const accent = accents.sort((a, b) => Number(b.ratio > 0) - Number(a.ratio > 0) ||
+      (smart ? 0 : a.ratio - b.ratio) || b.s - a.s || contrast(b) - contrast(a))[0] || structure;
+    return { bg: base.index, primary: structure.index, accent: accent.index };
   }
 
-  function assignRolesByRatio() {
-    const n = state.colors.length;
-    const ranked = state.colors
-      .map((c, idx) => ({ idx, ratio: c.ratio, lum: getLuminance(c.hex) }))
-      .sort((a, b) => b.ratio - a.ratio);
+  function bestTextIndex(colors, background) {
+    const contrast = index => getContrast(colors[index].hex, colors[background].hex);
+    return colors.reduce((best, _, index) => contrast(index) > contrast(best) ? index : best, 0);
+  }
 
-    const primaryBg = ranked[0].idx;
-    const secondary = ranked[1] ? ranked[1].idx : primaryBg;
-    const accent = ranked[ranked.length - 1].idx;
-
-    const bgHex = state.colors[primaryBg].hex;
-    let textIdx = secondary;
-    let maxBgContrast = -1;
-    state.colors.forEach((c, idx) => {
-      const contrast = getContrast(bgHex, c.hex);
-      if (contrast > maxBgContrast) {
-        maxBgContrast = contrast;
-        textIdx = idx;
-      }
-    });
-
-    const accentHex = state.colors[accent].hex;
-    let accentTextIdx = primaryBg;
-    let maxAccentContrast = -1;
-    state.colors.forEach((c, idx) => {
-      const contrast = getContrast(accentHex, c.hex);
-      if (contrast > maxAccentContrast) {
-        maxAccentContrast = contrast;
-        accentTextIdx = idx;
-      }
-    });
-
-    state.roles = {
-      bg: primaryBg,
-      surface: n >= 4 ? ranked[2].idx : primaryBg,
-      border: secondary,
-      text: textIdx,
-      muted: secondary,
-      primary: secondary,
-      accent: accent,
-      accentText: accentTextIdx,
-    };
+  function assignRolesByRatio(smart = false) {
+    const colors = state.colors;
+    const { bg, primary, accent } = locateRoles(colors, smart);
+    const contrast = (a, b) => getContrast(colors[a].hex, colors[b].hex);
+    const text = bestTextIndex(colors, bg);
+    const muted = contrast(primary, bg) >= 4.5 ? primary : text;
+    const surface = colors.map((_, i) => i).filter(i => ![bg, primary, accent].includes(i))
+      .sort((a, b) => colors[b].ratio - colors[a].ratio)
+      .find(i => contrast(i, muted) >= 4.5 && contrast(i, primary) >= 4.5) ?? bg;
+    state.roles = { bg, primary, accent, surface, text, muted, border: primary, accentText: bestTextIndex(colors, accent) };
   }
 
   function clampRoleIndices() {
@@ -828,9 +791,9 @@
     });
   }
 
-  function applyRatioChange(idx, val, commitHistory = false, skipPctSync = false) {
+  function applyRatioChange(idx, val, commitHistory = false, skipPctSync = false, weights) {
     if (state.ratioMode === 'auto') {
-      setAutoRatio(idx, val);
+      setAutoRatio(idx, val, weights);
     } else {
       state.colors[idx].ratio = val;
       state.preset = 'custom';
@@ -887,19 +850,25 @@
       pctInput.step = '1';
       pctInput.value = String(color.ratio);
       pctInput.setAttribute('aria-label', `顏色 ${idx + 1} 比例百分比`);
+      let ratioWeights;
+      const adjustRatio = (value, commit, typing) => {
+        ratioWeights ??= state.colors.map(c => c.ratio);
+        applyRatioChange(idx, value, commit, typing, ratioWeights);
+        if (commit) ratioWeights = undefined;
+      };
       pctInput.addEventListener('input', () => {
         const raw = pctInput.value.trim();
         if (raw === '') return;
         const parsed = Number(raw);
         if (!Number.isFinite(parsed)) return;
         const val = clamp(Math.round(parsed), 0, 100);
-        applyRatioChange(idx, val, false, true);
+        adjustRatio(val, false, true);
       });
       pctInput.addEventListener('change', () => {
         const parsed = Number(pctInput.value);
         const val = clamp(Math.round(Number.isFinite(parsed) ? parsed : 0), 0, 100);
         pctInput.value = String(val);
-        applyRatioChange(idx, val, true, false);
+        adjustRatio(val, true, false);
       });
 
       const lockBtn = document.createElement('button');
@@ -941,7 +910,7 @@
           if (state.preset !== 'custom') {
             applyPreset(state.preset);
           } else {
-            setAutoRatio(0, state.colors[0].ratio);
+            setAutoRatio();
           }
         }
         clampRoleIndices();
@@ -961,9 +930,10 @@
       range.value = String(color.ratio);
       range.setAttribute('aria-label', `調整顏色 ${idx + 1} 比例滑桿`);
       range.addEventListener('input', () => {
-        applyRatioChange(idx, Number(range.value), false, false);
+        adjustRatio(Number(range.value), false, false);
       });
       range.addEventListener('change', () => {
+        ratioWeights = undefined;
         pushHistory();
         renderRoles();
       });
@@ -1005,6 +975,9 @@
     els.wheelDot.style.top = `${dotY}%`;
     els.wheel.setAttribute('aria-valuenow', String(active.h));
 
+    for (const channel of ['r', 'g', 'b']) {
+      document.getElementById(channel + 'Pct').textContent = channelPercent(rgb[channel]);
+    }
     if (force || document.activeElement !== els.r) els.r.value = String(rgb.r);
     if (force || document.activeElement !== els.g) els.g.value = String(rgb.g);
     if (force || document.activeElement !== els.b) els.b.value = String(rgb.b);
@@ -1081,21 +1054,8 @@
     CONTRAST_PAIRS.forEach((pair) => {
       const fgHex = getRoleHex(pair.fg);
       const bgHex = getRoleHex(pair.bg);
-      const ratio = getContrast(fgHex, bgHex);
-      const ratioText = `${ratio.toFixed(2)} : 1`;
-
-      let levelText = '對比不足';
-      let badgeClass = 'fail';
-      if (ratio >= 7.0) {
-        levelText = 'AAA 優良';
-        badgeClass = 'pass';
-      } else if (ratio >= pair.minAA) {
-        levelText = 'AA 通過';
-        badgeClass = 'pass';
-      } else if (ratio >= 3.0) {
-        levelText = '僅大字 AA';
-        badgeClass = 'warn';
-      }
+      const { ratio, label, normal, large } = contrastGrades(fgHex, bgHex);
+      const badgeClass = ratio >= 4.5 ? 'pass' : ratio >= 3 ? 'warn' : 'fail';
 
       const item = document.createElement('div');
       item.className = 'contrast-item';
@@ -1111,8 +1071,8 @@
       info.innerHTML = `
         <div class="contrast-title">${pair.label}</div>
         <div class="contrast-meta">
-          <span>${ratioText}</span>
-          <span class="contrast-badge ${badgeClass}">${levelText}</span>
+          <span>${label}</span>
+          <span class="contrast-badge ${badgeClass}">一般 ${normal} · 大字 ${large}</span>
         </div>
       `;
 
@@ -1297,6 +1257,9 @@
   body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
   header{display:flex;justify-content:space-between;align-items:center;padding:18px 6%;border-bottom:1px solid var(--border);background:var(--surface)}
   .logo{font-weight:800;font-size:18px;color:var(--primary);display:flex;align-items:center;gap:8px}
+    .brand-name { min-width: 2ch; overflow-wrap: anywhere; }
+    .brand-name[contenteditable] { cursor: text; }
+    .brand-name[contenteditable]:hover, .brand-name[contenteditable]:focus { outline: 1px dashed currentColor; outline-offset: 3px; }
   .dot{width:12px;height:12px;border-radius:50%;background:var(--accent)}
   nav{display:flex;gap:20px;font-size:14px;color:var(--muted)}
   .hero{padding:56px 6%;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}
@@ -1317,7 +1280,7 @@
 </style>
 </head>
 <body>
-  <header><div class="logo"><span class="dot"></span>ATELIER NORD</div><nav><span>產品系列</span><span>設計理念</span><span>門市據點</span></nav></header>
+  <header><div class="logo"><span class="dot"></span><span class="brand-name">ATELIER NORD</span></div><nav><span>產品系列</span><span>設計理念</span><span>門市據點</span></nav></header>
   <section class="hero">
     <div>
       <span class="badge">2026 春夏色彩企劃</span>
@@ -1325,7 +1288,7 @@
       <p>透過主色、輔助色與強調色的層次分配，建立清晰且具記憶點的視覺識別系統。</p>
       <div class="actions"><button class="btn btn-accent">立即探索系列</button><button class="btn btn-outline">閱讀設計誌</button></div>
     </div>
-    <div class="showcase"><span>品牌主色識別卡</span><strong>60 · 30 · 10</strong><span style="opacity:.85;font-size:13px">主背景 × 結構色 × 視覺焦點</span></div>
+    <div class="showcase"><span>品牌主色識別卡</span><strong>60 · 30 · 10</strong><span style="font-size:13px">主背景 × 結構色 × 視覺焦點</span></div>
   </section>
   <section class="cards">
     <div class="card"><h3>主色空間感</h3><p>大面積背景決定整體氛圍與閱讀舒適度。</p></div>
@@ -1409,6 +1372,31 @@
     };
   }
 
+  function makeBrandEditable(brand) {
+    brand.contentEditable = 'plaintext-only';
+    brand.spellcheck = false;
+    brand.setAttribute('aria-label', '品牌名稱');
+    brand.onkeydown = event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      brand.blur();
+    };
+  }
+
+  function enablePreviewBrand(doc) {
+    doc?.querySelectorAll('.brand-name').forEach((brand, index) => {
+      makeBrandEditable(brand);
+      brand.onfocus = initWebEditorIfNeeded;
+      brand.oninput = () => {
+        initWebEditorIfNeeded();
+        const target = els.weCanvas.querySelectorAll('.brand-name')[index];
+        if (!target) return;
+        target.textContent = brand.textContent;
+        webEditorState.hasCustomMarkup = true;
+      };
+    });
+  }
+
   function enhanceCanvasElements() {
     if (!els.weCanvas) return;
     els.weCanvas
@@ -1423,11 +1411,12 @@
       });
 
     els.weCanvas
-      .querySelectorAll('h1, h2, h3, h4, p, span.badge, a, button, li, strong')
+      .querySelectorAll('h1, h2, h3, h4, p, span.badge, .brand-name, a, button, li, strong')
       .forEach((el) => {
         if (el.children.length > 0 && el.tagName !== 'STRONG') return;
         el.setAttribute('data-we-editable', 'text');
-        el.setAttribute('contenteditable', 'true');
+        if (el.matches('.brand-name')) makeBrandEditable(el);
+        else el.setAttribute('contenteditable', 'true');
         if (!el.hasAttribute('data-we-name')) {
           el.setAttribute('data-we-name', `文字 (${el.tagName.toLowerCase()})`);
         }
@@ -1905,6 +1894,7 @@ window.addEventListener('message', function(e) {
     active.s = clamp(Math.round(s), 0, 100);
     active.l = clamp(Math.round(l), 0, 100);
     active.hex = hslToHex(active.h, active.s, active.l);
+    if (state.linkMode === 'linked') assignRolesByRatio();
     els.colorError.textContent = '';
 
     renderPalette();
@@ -1928,6 +1918,7 @@ window.addEventListener('message', function(e) {
     const bn = clamp(Math.round(b), 0, 255);
     const hsl = rgbToHsl(rn, gn, bn);
     active.hex = rgbToHex(rn, gn, bn);
+    if (state.linkMode === 'linked') assignRolesByRatio();
     active.h = hsl.h;
     active.s = hsl.s;
     active.l = hsl.l;
@@ -1950,6 +1941,7 @@ window.addEventListener('message', function(e) {
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
     const active = state.colors[state.activeIndex];
     active.hex = norm;
+    if (state.linkMode === 'linked') assignRolesByRatio();
     active.h = hsl.h;
     active.s = hsl.s;
     active.l = hsl.l;
@@ -2015,6 +2007,9 @@ window.addEventListener('message', function(e) {
     topicKey: 'triad',
     hue: 155,
     extra: 70,
+    light: 50,
+    ratios: [60, 30, 10],
+    pair: [],
     demoColors: [],
   };
 
@@ -2035,14 +2030,13 @@ window.addEventListener('message', function(e) {
           { h, s: 72, l: 24, tag: '深色 24%', radiusRatio: 0.78 },
         ];
       case 'model-hex':
+        return [{ h, s: 68, l: 48, tag: '目前顏色' }];
       case 'model-hsl':
-        return [{ h, s: 68, l: 48, tag: `${h}° / 68% / 48%`, radiusRatio: 0.78 }];
+        return [{ h, s: extra, l: modalState.light, tag: '目前顏色', radiusRatio: extra / 100 }];
       case 'model-rgb':
-        return [
-          { h: 0, s: 88, l: 50, tag: 'R 紅 (0°)', radiusRatio: 0.78 },
-          { h: 120, s: 82, l: 42, tag: 'G 綠 (120°)', radiusRatio: 0.78 },
-          { h: 240, s: 88, l: 55, tag: 'B 藍 (240°)', radiusRatio: 0.78 },
-        ];
+        return ['R 紅', 'G 綠', 'B 藍'].map((name, i) => ({
+          h: i * 120, s: extra, l: modalState.light, tag: name + ' · ' + i * 120 + '°',
+        }));
       case 'scheme': {
         if (topic.scheme === 'mono') {
           return [
@@ -2095,17 +2089,19 @@ window.addEventListener('message', function(e) {
         }));
       }
       case 'ratio':
-        return [
-          { h, s: 22, l: 90, tag: '主色 60%', ratio: 60, radiusRatio: 0.78 },
-          { h: (h + 150) % 360, s: 36, l: 34, tag: '輔助 30%', ratio: 30, radiusRatio: 0.78 },
-          { h: (h + 35) % 360, s: 68, l: 54, tag: '強調 10%', ratio: 10, radiusRatio: 0.78 },
-        ];
-      case 'roles':
-        return [
-          { h, s: 18, l: 91, tag: '主背景（低飽和）', radiusRatio: 0.34 },
-          { h: (h + 18) % 360, s: 34, l: 36, tag: '輔助結構色', radiusRatio: 0.58 },
-          { h: (h + 165) % 360, s: 78, l: 50, tag: '強調按鈕（高飽和）', radiusRatio: 0.84 },
-        ];
+      case 'roles': {
+        const offsets = topic.mode === 'ratio' ? [0, 150, 35] : [0, 18, 165];
+        const settings = [[22, 90], [36, 34], [78, 51]];
+        const colors = settings.map(([s, l], i) => {
+          const hue = (h + offsets[i]) % 360;
+          return { h: hue, s, l, hex: hslToHex(hue, s, l), ratio: modalState.ratios[i], radiusRatio: 0.22 + s / 140 };
+        });
+        const { bg, primary, accent } = locateRoles(colors);
+        colors[bg].tag = '主色';
+        colors[primary].tag = '輔助色';
+        colors[accent].tag = '強調色';
+        return colors;
+      }
       case 'warm-cool': {
         const isWarm = h < 90 || h >= 300;
         return [
@@ -2115,10 +2111,7 @@ window.addEventListener('message', function(e) {
         ];
       }
       case 'readability':
-        return [
-          { h, s: 20, l: extra, tag: `背景 L${extra}%`, radiusRatio: 0.52 },
-          { h: (h + 180) % 360, s: 42, l: extra > 55 ? 16 : 94, tag: '文字對比色', radiusRatio: 0.82 },
-        ];
+        return modalState.pair;
       default:
         return [{ h, s: 70, l: 50, tag: `${h}°`, radiusRatio: 0.78 }];
     }
@@ -2134,9 +2127,10 @@ window.addEventListener('message', function(e) {
       canvas.width = size * dpr;
       canvas.height = size * dpr;
     }
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
-    canvas.style.maxWidth = '100%';
+    const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
+    modalState.demoColors = nodes.map(n => ({ ...n, hex: n.hex ?? hslToHex(n.h, n.s, n.l) }));
+    renderLessonDetails(topic);
+    if (topic.mode === 'readability') return;
 
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2145,7 +2139,10 @@ window.addEventListener('message', function(e) {
     const cx = size / 2;
     const cy = size / 2;
     const outerR = 112;
-    const innerR = topic.mode === 'saturation' || topic.mode === 'roles' ? 0 : 62;
+    const hsl = topic.mode === 'model-hsl';
+    const rgb = topic.mode === 'model-rgb';
+    const disk = hsl || topic.mode === 'saturation' || topic.mode === 'roles';
+    const innerR = disk ? 0 : 62;
 
     const styles = getComputedStyle(document.body);
     const surfaceColor = styles.getPropertyValue('--surface').trim() || '#ffffff';
@@ -2153,10 +2150,10 @@ window.addEventListener('message', function(e) {
     const lineColor = styles.getPropertyValue('--line').trim() || '#d0d5d2';
 
     if (topic.mode === 'ratio') {
-      const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
       let startAngle = -Math.PI / 2;
       nodes.forEach((node) => {
-        const sweep = ((node.ratio || 33.3) / 100) * Math.PI * 2;
+        if (!node.ratio) return;
+        const sweep = node.ratio / 100 * Math.PI * 2;
         ctx.beginPath();
         ctx.arc(cx, cy, outerR, startAngle, startAngle + sweep);
         ctx.arc(cx, cy, 56, startAngle + sweep, startAngle, true);
@@ -2174,12 +2171,13 @@ window.addEventListener('message', function(e) {
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${node.ratio}%`, lx, ly);
+        if (node.ratio >= 6) ctx.fillText(node.ratio + '%', lx, ly);
 
         startAngle += sweep;
       });
     } else {
-      const ringLight = topic.mode === 'lightness' ? modalState.extra : 50;
+      const ringLight = hsl || rgb ? modalState.light : topic.mode === 'lightness' ? modalState.extra : 50;
+      const ringSat = rgb ? modalState.extra : disk ? 100 : 88;
       for (let deg = 0; deg < 360; deg += 1) {
         const a0 = ((deg - 90.6) * Math.PI) / 180;
         const a1 = ((deg - 89.4) * Math.PI) / 180;
@@ -2187,20 +2185,20 @@ window.addEventListener('message', function(e) {
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, outerR, a0, a1);
         ctx.closePath();
-        ctx.fillStyle = `hsl(${deg}, 88%, ${ringLight}%)`;
+        ctx.fillStyle = `hsl(${deg}, ${ringSat}%, ${ringLight}%)`;
         ctx.fill();
       }
 
-      if (topic.mode === 'saturation' || topic.mode === 'roles') {
+      if (disk) {
         const radGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, outerR);
-        radGrad.addColorStop(0, 'rgba(135, 138, 136, 1)');
-        radGrad.addColorStop(1, 'rgba(135, 138, 136, 0)');
+        radGrad.addColorStop(0, 'hsl(0 0% ' + ringLight + '%)');
+        radGrad.addColorStop(1, 'hsl(0 0% ' + ringLight + '% / 0)');
         ctx.beginPath();
         ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
         ctx.fillStyle = radGrad;
         ctx.fill();
 
-        const targetR = (0.12 + (modalState.extra / 100) * 0.74) * outerR;
+        const targetR = topic.mode === 'roles' ? 0 : nodes[0].radiusRatio * outerR;
         ctx.beginPath();
         ctx.arc(cx, cy, targetR, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -2219,35 +2217,6 @@ window.addEventListener('message', function(e) {
       }
     }
 
-    if (topic.mode === 'warm-cool') {
-      const aTop = (-90 * Math.PI) / 180;
-      const aBot = (90 * Math.PI) / 180;
-      ctx.beginPath();
-      ctx.moveTo(cx + outerR * Math.cos(aTop), cy + outerR * Math.sin(aTop));
-      ctx.lineTo(cx + outerR * Math.cos(aBot), cy + outerR * Math.sin(aBot));
-      ctx.strokeStyle = textColor;
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.fillStyle = textColor;
-      ctx.textAlign = 'center';
-      ctx.fillText('暖色 →', cx + 30, cy - 8);
-      ctx.fillText('← 冷色', cx - 30, cy + 14);
-    }
-
-    const nodes = getModalNodes(topic, modalState.hue, modalState.extra);
-    modalState.demoColors = nodes.map((n) => ({
-      hex: hslToHex(n.h, n.s, n.l),
-      tag: n.tag,
-      ratio: n.ratio || Math.round(100 / nodes.length),
-      h: n.h,
-      s: n.s,
-      l: n.l,
-    }));
-
     if (topic.mode !== 'ratio') {
       const pts = nodes.map((n) => {
         const rad = (n.h * Math.PI) / 180;
@@ -2260,7 +2229,7 @@ window.addEventListener('message', function(e) {
         };
       });
 
-      if (pts.length >= 2) {
+      if (pts.length >= 2 && topic.mode !== 'warm-cool') {
         ctx.beginPath();
         pts.forEach((p, idx) => {
           if (idx === 0) ctx.moveTo(p.x, p.y);
@@ -2297,19 +2266,12 @@ window.addEventListener('message', function(e) {
       if (innerR > 0) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        if (topic.mode === 'readability' && modalState.demoColors.length >= 2) {
-          const bgHex = modalState.demoColors[0].hex;
-          const fgHex = modalState.demoColors[1].hex;
-          const contrast = getContrast(fgHex, bgHex);
-          ctx.beginPath();
-          ctx.arc(cx, cy, innerR - 6, 0, Math.PI * 2);
-          ctx.fillStyle = bgHex;
-          ctx.fill();
-          ctx.fillStyle = fgHex;
-          ctx.font = 'bold 18px system-ui, sans-serif';
-          ctx.fillText('Aa 閱讀', cx, cy - 8);
-          ctx.font = '11px monospace';
-          ctx.fillText(`${contrast.toFixed(1)} : 1`, cx, cy + 12);
+        if (rgb) {
+          ctx.fillStyle = textColor;
+          ctx.font = 'bold 18px system-ui';
+          ctx.fillText('RGB', cx, cy);
+          ctx.font = '12px system-ui';
+          ctx.fillText('色相固定', cx, cy + 22);
         } else {
           const primaryHex = modalState.demoColors[0].hex;
           ctx.beginPath();
@@ -2327,29 +2289,120 @@ window.addEventListener('message', function(e) {
       }
     }
 
-    els.modalSwatches.innerHTML = '';
-    modalState.demoColors.forEach((item) => {
-      const rgb = hexToRgb(item.hex);
-      const card = document.createElement('div');
-      card.className = 'modal-swatch';
+  }
 
-      const colorBox = document.createElement('div');
-      colorBox.className = 'modal-swatch-color';
-      colorBox.style.background = item.hex;
-      colorBox.style.color = readableTextOn(item.hex);
-      colorBox.textContent = item.tag;
+  function renderLessonDetails(topic) {
+    const colors = modalState.demoColors;
+    const adjustable = !els.restoreLessonRatio.hidden;
+    if (adjustable) renderLessonRoles(colors);
+    if (topic.mode === 'readability') renderLessonContrast();
+    els.modalSwatches.dataset.count = colors.length;
+    colors.forEach((color, i) => {
+      let card = els.modalSwatches.children[i];
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'modal-swatch';
+        card.innerHTML = '<div class="modal-swatch-color"></div><div class="modal-swatch-meta"><strong></strong><span></span><span></span><span class="swatch-rgb-pct"></span></div>';
+        if (adjustable) {
+          const slider = document.createElement('input');
+          slider.type = 'range';
+          slider.setAttribute('aria-label', '色票 ' + (i + 1) + ' 面積百分比');
+          let weights;
+          slider.addEventListener('input', () => {
+            weights ??= modalState.ratios;
+            modalState.ratios = balanceRatios(weights, i, Number(slider.value));
+            renderModalWheel();
+          });
+          slider.addEventListener('change', () => { weights = undefined; });
+          card.appendChild(slider);
+        }
+        els.modalSwatches.appendChild(card);
+      }
 
-      const meta = document.createElement('div');
-      meta.className = 'modal-swatch-meta';
-      meta.innerHTML = `
-        <strong>${item.hex}</strong>
-        <span class="muted">RGB(${rgb.r}, ${rgb.g}, ${rgb.b})</span>
-        <span class="muted">HSL(${item.h}°, ${item.s}%, ${item.l}%)</span>
-      `;
-
-      card.append(colorBox, meta);
-      els.modalSwatches.appendChild(card);
+      const [heading, meta, slider] = card.children;
+      const { r, g, b } = hexToRgb(color.hex);
+      heading.style.background = color.hex;
+      heading.style.color = readableTextOn(color.hex);
+      heading.textContent = adjustable ? color.tag + ' · ' + color.ratio + '%' : color.tag;
+      meta.children[0].textContent = color.hex;
+      meta.children[1].textContent = 'RGB(' + [r, g, b].join(', ') + ')';
+      meta.children[2].textContent = 'HSL(' + [color.h + '°', color.s + '%', color.l + '%'].join(', ') + ')';
+      meta.children[3].textContent = ['R ' + channelPercent(r), 'G ' + channelPercent(g), 'B ' + channelPercent(b)].join(' · ');
+      if (slider) {
+        slider.value = color.ratio;
+        slider.setAttribute('aria-valuetext', color.ratio + '%');
+      }
     });
+  }
+
+  function renderLessonRoles(colors) {
+    const { bg, primary, accent } = locateRoles(colors);
+    if (!els.areaDemo.hidden) {
+      const [main, structure, focus] = [bg, primary, accent].map(i => colors[i].ratio);
+      els.areaDemo.style.gridTemplateColumns = 'minmax(0,' + main + 'fr) minmax(0,' + (structure + focus) + 'fr)';
+      els.areaDemo.style.gridTemplateRows = 'minmax(0,' + structure + 'fr) minmax(0,' + focus + 'fr)';
+      [bg, primary, accent].forEach((index, i) => {
+        const { hex, tag, ratio } = colors[index];
+        const block = els.areaDemo.children[i];
+        block.style.background = hex;
+        block.style.color = readableTextOn(hex);
+        block.textContent = ratio >= 6 ? tag + ' ' + ratio + '%' : '';
+      });
+    } else {
+      const button = els.roleDemo.lastElementChild;
+      els.roleDemo.style.background = colors[bg].hex;
+      els.roleDemo.style.color = colors[primary].hex;
+      button.style.background = colors[accent].hex;
+      button.style.color = colors[bestTextIndex(colors, accent)].hex;
+    }
+  }
+
+  function renderLessonContrast() {
+    const [bg, fg] = modalState.pair;
+    const { ratio, label, normal, large } = contrastGrades(fg.hex, bg.hex);
+    const position = value => Math.log(value) / Math.log(21) * 100 + '%';
+    const marks = [1, 3, 4.5, 7, 21].map(value =>
+      '<span style="left:' + position(value) + '">' + value + '</span>').join('');
+    const grade = (name, value, min) => '<div class="lesson-grade"><span>' + name +
+      '</span><b class="contrast-badge ' + (ratio >= min ? 'pass' : 'fail') + '">' + value + '</b></div>';
+    els.modalContrast.innerHTML =
+      '<div class="lesson-sample" style="color:' + fg.hex + ';background:' + bg.hex + '"><strong>Aa</strong> 閱讀範例</div>' +
+      '<strong class="lesson-score">' + label + '</strong>' +
+      '<div class="lesson-axis" aria-hidden="true">' + marks + '<i style="left:' + position(ratio) + '"></i></div>' +
+      grade('一般文字', normal, 4.5) + grade('大字', large, 3);
+    ['lessonBg', 'lessonFg'].forEach((key, i) => {
+      els[key].value = modalState.pair[i].hex;
+      if (document.activeElement !== els[key + 'Hex']) els[key + 'Hex'].value = modalState.pair[i].hex;
+    });
+  }
+
+  function setUpLesson(topic) {
+    const rgb = topic.mode === 'model-rgb';
+    const hsl = topic.mode === 'model-hsl';
+    const readability = topic.mode === 'readability';
+    modalState.extra = rgb ? 100 : hsl ? 68 : topic.extraDefault ?? 70;
+    modalState.light = readability ? 16 : hsl ? 48 : 50;
+    modalState.ratios = [60, 30, 10];
+    modalState.pair = [
+      { h: 155, s: 20, l: 92, tag: '背景', ratio: 70 },
+      { h: 335, s: 42, l: 16, tag: '文字', ratio: 30 },
+    ].map(c => ({ ...c, hex: hslToHex(c.h, c.s, c.l) }));
+    els.learnModal.dataset.topic = modalState.topicKey;
+    els.modalHueControl.hidden = rgb || readability;
+    els.modalWheel.hidden = readability;
+    els.modalContrast.hidden = els.contrastColors.hidden = !readability;
+    els.modalLightControl.hidden = !rgb && !hsl && !readability;
+    els.modalExtraControl.hidden = !rgb && !hsl && !topic.extraLabel;
+    els.modalExtraLabel.textContent = rgb || hsl ? '飽和度 S' : topic.extraLabel || '';
+    els.modalLightLabel.textContent = readability ? '文字明度' : '明度 L';
+    els.areaDemo.hidden = topic.mode !== 'ratio';
+    els.roleDemo.hidden = topic.mode !== 'roles';
+    els.restoreLessonRatio.hidden = els.areaDemo.hidden && els.roleDemo.hidden;
+    els.modalExtraSlider.value = modalState.extra;
+    els.modalExtraValue.textContent = modalState.extra + '%';
+    els.modalLight.value = modalState.light;
+    els.modalLightValue.textContent = modalState.light + '%';
+    els.modalSwatches.replaceChildren();
   }
 
   function openLearnTopic(topicKey) {
@@ -2367,14 +2420,7 @@ window.addEventListener('message', function(e) {
     els.modalHue.value = String(modalState.hue);
     els.modalHueValue.textContent = `${modalState.hue}°`;
 
-    if (topic.extraLabel) {
-      els.modalExtraControl.hidden = false;
-      els.modalExtraLabel.textContent = topic.extraLabel;
-      els.modalExtraSlider.value = String(modalState.extra);
-      els.modalExtraValue.textContent = `${modalState.extra}%`;
-    } else {
-      els.modalExtraControl.hidden = true;
-    }
+    setUpLesson(topic);
 
     renderModalWheel();
 
@@ -2440,9 +2486,52 @@ window.addEventListener('message', function(e) {
       });
     }
 
+    els.restoreLessonRatio.addEventListener('click', () => {
+      modalState.ratios = [60, 30, 10];
+      renderModalWheel();
+    });
+
+    function setLessonLightness(index, value) {
+      if (modalState.topicKey !== 'readability') return;
+      const color = modalState.pair[index];
+      color.l = value;
+      color.hex = hslToHex(color.h, color.s, color.l);
+    }
+
+    els.modalLight.addEventListener('input', () => {
+      modalState.light = Number(els.modalLight.value);
+      els.modalLightValue.textContent = modalState.light + '%';
+      setLessonLightness(1, modalState.light);
+      renderModalWheel();
+    });
+
+    ['lessonBg', 'lessonFg'].forEach((key, i) => {
+      const field = els[key + 'Hex'];
+      const update = value => {
+        const hex = normalizeHex(value);
+        field.setAttribute('aria-invalid', String(!hex));
+        if (!hex) return;
+        const { r, g, b } = hexToRgb(hex);
+        const color = modalState.pair[i];
+        Object.assign(color, rgbToHsl(r, g, b), { hex });
+        const slider = i ? els.modalLight : els.modalExtraSlider;
+        const output = i ? els.modalLightValue : els.modalExtraValue;
+        slider.value = color.l;
+        output.textContent = color.l + '%';
+        renderModalWheel();
+      };
+      els[key].addEventListener('input', () => update(els[key].value));
+      field.addEventListener('input', () => update(field.value));
+      field.addEventListener('blur', () => {
+        field.value = modalState.pair[i].hex;
+        field.removeAttribute('aria-invalid');
+      });
+    });
+
     if (els.modalExtraSlider) {
       els.modalExtraSlider.addEventListener('input', () => {
         modalState.extra = Number(els.modalExtraSlider.value);
+        setLessonLightness(0, modalState.extra);
         els.modalExtraValue.textContent = `${modalState.extra}%`;
         renderModalWheel();
       });
@@ -2456,6 +2545,13 @@ window.addEventListener('message', function(e) {
         const cy = rect.top + rect.height / 2;
         let deg = Math.round((Math.atan2(clientX - cx, -(clientY - cy)) * 180) / Math.PI);
         if (deg < 0) deg += 360;
+        if (modalState.topicKey === 'hsl') {
+          const distance = Math.hypot(clientX - cx, clientY - cy);
+          modalState.extra = clamp(Math.round(distance / (rect.width * 112 / 250) * 100), 0, 100);
+          els.modalExtraSlider.value = modalState.extra;
+          els.modalExtraValue.textContent = modalState.extra + '%';
+          if (!modalState.extra) deg = modalState.hue;
+        }
         modalState.hue = deg;
         els.modalHue.value = String(deg);
         els.modalHueValue.textContent = `${deg}°`;
@@ -2463,6 +2559,7 @@ window.addEventListener('message', function(e) {
       };
 
       els.modalWheel.addEventListener('pointerdown', (e) => {
+        if (els.modalHueControl.hidden) return;
         draggingModalWheel = true;
         els.modalWheel.setPointerCapture(e.pointerId);
         updateFromModalWheel(e.clientX, e.clientY);
@@ -2493,21 +2590,19 @@ window.addEventListener('message', function(e) {
             createColorItem(hslToHex((base.h + 180) % 360, 68, 48), false, 10),
           ];
         } else {
-          nextColors = samples.slice(0, MAX_COLORS).map((c) => createColorItem(c.hex, false, c.ratio));
-          const sum = nextColors.reduce((a, b) => a + b.ratio, 0);
-          if (sum !== 100) {
-            nextColors[0].ratio += 100 - sum;
-          }
+          const shares = distributeRatios(samples.map(c => c.ratio ?? 1));
+          nextColors = samples.map((c, i) => createColorItem(c.hex, false, shares[i]));
         }
 
         const topic = LEARN_TOPICS[modalState.topicKey];
         state.colors = nextColors;
-        state.activeIndex = 0;
-        state.baseIndex = 0;
+        state.activeIndex = samples.length === 1 ? 1 : 0;
+        state.baseIndex = state.activeIndex;
         if (topic?.scheme) state.scheme = topic.scheme;
         state.preset = 'custom';
         state.linkMode = 'linked';
-        assignRolesSmart();
+        state.ratioMode = 'auto';
+        assignRolesByRatio();
         pushHistory();
         closeLearnModal();
         window.location.hash = '#studio';
@@ -2709,7 +2804,7 @@ window.addEventListener('message', function(e) {
     if (state.ratioMode === 'auto') {
       const total = state.colors.reduce((sum, c) => sum + (Number(c.ratio) || 0), 0);
       if (total !== 100) {
-        setAutoRatio(0, state.colors[0].ratio);
+        setAutoRatio();
       }
       if (state.linkMode === 'linked') {
         assignRolesByRatio();
@@ -2748,7 +2843,7 @@ window.addEventListener('message', function(e) {
   });
 
   els.autoRoles.addEventListener('click', () => {
-    assignRolesSmart();
+    assignRolesByRatio(true);
     if (state.linkMode === 'linked') {
       state.linkMode = 'independent';
       renderPreviewControls();
@@ -3010,6 +3105,7 @@ window.addEventListener('message', function(e) {
     els.preview.addEventListener('load', () => {
       try {
         const doc = els.preview.contentDocument;
+        enablePreviewBrand(doc);
         const bodyHtml = doc?.body?.innerHTML?.trim();
         const bodyText = doc?.body?.innerText?.trim();
         const hasSrcdoc = Boolean(els.preview.getAttribute('srcdoc'));
@@ -3048,6 +3144,12 @@ window.addEventListener('message', function(e) {
   // ---------- 初始化 ----------
   if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     setDarkMode(true);
+  }
+  if (location.protocol === 'file:') {
+    fallbackInjected = true;
+    els.preview.srcdoc = buildFallbackPreviewHTML();
+  } else {
+    enablePreviewBrand(els.preview.contentDocument);
   }
   initLearnInteractions();
   assignRolesByRatio();
