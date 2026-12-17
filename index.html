@@ -118,9 +118,9 @@
         </div>
 
         <div class="num-grid">
-          <label>R <input id="r" type="number" min="0" max="255"></label>
-          <label>G <input id="g" type="number" min="0" max="255"></label>
-          <label>B <input id="b" type="number" min="0" max="255"></label>
+          <label>R <span class="rgb-pct" id="rPct"></span><input id="r" type="number" min="0" max="255"></label>
+          <label>G <span class="rgb-pct" id="gPct"></span><input id="g" type="number" min="0" max="255"></label>
+          <label>B <span class="rgb-pct" id="bPct"></span><input id="b" type="number" min="0" max="255"></label>
           <label>H <input id="h" type="number" min="0" max="359"></label>
           <label>S <input id="s" type="number" min="0" max="100"></label>
           <label>L <input id="l" type="number" min="0" max="100"></label>
@@ -316,7 +316,7 @@
   </section>
 
   <!-- 教學互動色環彈窗 -->
-  <dialog id="learnModal" class="learn-modal">
+  <dialog id="learnModal" class="learn-modal" aria-labelledby="modalTitle">
     <div class="modal-card">
       <div class="modal-head">
         <div>
@@ -327,29 +327,32 @@
       </div>
 
       <div class="modal-body">
-        <canvas id="modalWheel" width="250" height="250"></canvas>
+
+        <canvas id="modalWheel" width="250" height="250" aria-label="互動色環"></canvas>
+        <div id="modalContrast" class="lesson-contrast" hidden aria-live="polite"></div>
         <div class="modal-controls">
           <p id="modalDesc" class="muted"></p>
-
-          <label class="slider-label">
-            <span>基準色相角度</span>
-            <span id="modalHueValue" class="muted">155°</span>
-          </label>
-          <input id="modalHue" type="range" min="0" max="359" value="155">
-
-          <div id="modalExtraControl" hidden>
-            <label class="slider-label">
-              <span id="modalExtraLabel">參數</span>
-              <span id="modalExtraValue" class="muted">70%</span>
-            </label>
-            <input id="modalExtraSlider" type="range" min="0" max="100" value="70">
+          <div id="areaDemo" class="area-demo" hidden><span></span><span></span><span></span></div>
+          <div id="roleDemo" class="role-demo" hidden><strong>品牌標題</strong><span>探索系列 →</span></div>
+          <div id="contrastColors" class="lesson-colors" hidden>
+            <label>文字 <input type="color" id="lessonFg" aria-label="文字取色"><input type="text" id="lessonFgHex" aria-label="文字 HEX" maxlength="7" spellcheck="false"></label>
+            <label>背景 <input type="color" id="lessonBg" aria-label="背景取色"><input type="text" id="lessonBgHex" aria-label="背景 HEX" maxlength="7" spellcheck="false"></label>
           </div>
-
-          <div id="modalSwatches" class="modal-swatches"></div>
+          <label class="lesson-slider" id="modalHueControl">
+            <span>色相 H</span><input id="modalHue" type="range" min="0" max="359" value="155"><span id="modalHueValue">155°</span>
+          </label>
+          <label class="lesson-slider" id="modalExtraControl" hidden>
+            <span id="modalExtraLabel">飽和度 S</span><input id="modalExtraSlider" type="range" min="0" max="100" value="70"><span id="modalExtraValue">70%</span>
+          </label>
+          <label class="lesson-slider" id="modalLightControl" hidden>
+            <span id="modalLightLabel">明度 L</span><input id="modalLight" type="range" min="0" max="100" value="50"><span id="modalLightValue">50%</span>
+          </label>
         </div>
       </div>
+      <div id="modalSwatches" class="modal-swatches"></div>
 
       <div class="modal-foot">
+        <button id="restoreLessonRatio" type="button" hidden>還原 60–30–10</button>
         <button id="modalDone" type="button">關閉</button>
         <button id="modalApply" type="button" class="primary">套用此配色到工作台</button>
       </div>
