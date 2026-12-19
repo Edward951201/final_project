@@ -2,11 +2,14 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
+const authRoutes = require('./src/routes/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+app.use('/api/auth', authRoutes);
 
 app.get('/api/health', (req, res) => {
   const connected = mongoose.connection.readyState === 1;
@@ -14,6 +17,12 @@ app.get('/api/health', (req, res) => {
     status: connected ? 'ok' : 'error',
     db: connected ? 'connected' : 'disconnected',
   });
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 connectDB()
