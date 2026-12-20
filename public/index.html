@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Color Studio｜配色產生與收藏</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#studio">Color Studio</a>
+    <nav>
+      <a href="#studio">配色工作台</a>
+      <a href="#learn">色彩教學</a>
+      <a href="#my">我的配色</a>
+      <a href="#login" id="loginLink">登入</a>
+      <span id="userArea" hidden>
+        <span id="userName"></span>
+        <button id="logoutBtn" type="button">登出</button>
+      </span>
+    </nav>
+  </header>
+
+  <main id="view-studio" class="view">
+    <h1>配色工作台</h1>
+    <p class="muted">選一個主色和配色規則，產生一組 60–30–10 配色，即時預覽套在網頁上的效果，登入後可以存起來。</p>
+
+    <section class="card">
+      <div class="controls">
+        <label>主色
+          <input type="color" id="baseColor" value="#2e7d6b">
+        </label>
+        <label>HEX 色碼
+          <input type="text" id="baseHex" value="#2E7D6B" maxlength="7" spellcheck="false">
+        </label>
+        <label>配色規則
+          <select id="scheme">
+            <option value="analogous">類似色（相鄰色相）</option>
+            <option value="complementary">互補色（對面色相）</option>
+            <option value="triad">三角色（120° 等距）</option>
+            <option value="mono">單色（同色相深淺）</option>
+          </select>
+        </label>
+        <button id="generateBtn" type="button" class="primary">產生配色</button>
+      </div>
+      <p id="studioError" class="error" aria-live="polite"></p>
+
+      <div id="colorCards" class="color-cards"></div>
+      <div id="ratioBar" class="ratio-bar"></div>
+
+      <div class="controls">
+        <label>配色名稱
+          <input type="text" id="paletteName" placeholder="例如：品牌主色" maxlength="60">
+        </label>
+        <button id="saveBtn" type="button" class="primary">儲存配色</button>
+        <button id="cancelEditBtn" type="button" hidden>取消編輯</button>
+        <button id="copyCssBtn" type="button">複製 CSS 變數</button>
+      </div>
+      <p id="saveMessage" class="muted" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>即時預覽</h2>
+      <div id="preview" class="preview">
+        <div class="preview-nav"><strong>我的品牌</strong><span>首頁　產品　關於</span></div>
+        <h3>把配色套在真實版面上看</h3>
+        <p>背景用 60% 的顏色，卡片和按鈕用 30%，強調色只佔 10%，畫面就會有主次。</p>
+        <button type="button" class="preview-btn">主要按鈕</button>
+        <button type="button" class="preview-accent">強調按鈕</button>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-learn" class="view" hidden>
+    <h1>色彩教學</h1>
+    <div class="learn-grid">
+      <section class="card">
+        <h2>HSL：用直覺描述顏色</h2>
+        <p><strong>H（色相）</strong>是色環上的角度 0°–360°；<strong>S（飽和度）</strong>是顏色鮮不鮮豔；<strong>L（明度）</strong>是亮不亮。本站的配色演算法就是先把顏色轉成 HSL，移動色相角度，再轉回 HEX。</p>
+      </section>
+      <section class="card">
+        <h2>四種配色規則</h2>
+        <p><strong>類似色</strong>取相鄰色相，柔和協調；<strong>互補色</strong>取色環正對面，對比最強；<strong>三角色</strong>每 120° 取一色，活潑平衡；<strong>單色</strong>只用同一色相的深淺，最安全。</p>
+        <button type="button" class="try-btn" data-scheme="complementary">試試互補色 →</button>
+      </section>
+      <section class="card">
+        <h2>60–30–10 比例法則</h2>
+        <p>畫面 60% 給背景色、30% 給主色、10% 給強調色。比例拉開，重點才跳得出來；三個顏色平均分配反而誰都不突出。</p>
+        <button type="button" class="try-btn" data-scheme="analogous">試試類似色 →</button>
+      </section>
+      <section class="card">
+        <h2>對比度與可讀性</h2>
+        <p>文字和背景太接近就讀不下去。實作時深色文字配淺色背景、淺色文字配深色背景，並避免用純飽和色當大面積背景。</p>
+        <button type="button" class="try-btn" data-scheme="mono">試試單色 →</button>
+      </section>
+    </div>
+  </main>
+
+  <main id="view-my" class="view" hidden>
+    <h1>我的配色</h1>
+    <p id="myMessage" class="muted" aria-live="polite"></p>
+    <div id="paletteList" class="palette-list"></div>
+  </main>
+
+  <main id="view-login" class="view" hidden>
+    <h1 id="authTitle">登入</h1>
+    <form id="authForm" class="card auth-form" novalidate>
+      <label id="nameField" hidden>姓名
+        <input type="text" id="authName" maxlength="50" autocomplete="name">
+      </label>
+      <label>Email
+        <input type="email" id="authEmail" autocomplete="email">
+      </label>
+      <label>密碼（至少 8 個字）
+        <input type="password" id="authPassword" autocomplete="current-password">
+      </label>
+      <p id="authError" class="error" aria-live="polite"></p>
+      <button type="submit" class="primary" id="authSubmit">登入</button>
+      <button type="button" id="authToggle">還沒有帳號？去註冊</button>
+    </form>
+  </main>
+
+  <footer class="muted">Color Studio — 網頁程式設計期末專案</footer>
+  <script src="script.js"></script>
+</body>
+</html>
