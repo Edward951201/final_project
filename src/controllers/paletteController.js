@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Palette = require('../models/Palette');
+const Design = require('../models/Design');
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 const ROLE_KEYS = ['bg', 'surface', 'border', 'text', 'muted', 'primary', 'accent', 'accentText'];
@@ -109,5 +110,6 @@ exports.remove = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
   const deleted = await Palette.findOneAndDelete({ _id: req.params.id, userId: req.userId });
   if (!deleted) return notFound(res);
+  await Design.updateMany({ paletteId: deleted._id, userId: req.userId }, { paletteId: null });
   res.status(204).end();
 };
