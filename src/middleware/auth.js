@@ -1,17 +1,20 @@
 const jwt = require('jsonwebtoken');
 
-module.exports = function requireAuth(req, res, next) {
+function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    return res.status(401).json({ error: 'Authentication required' });
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+
+  if (!token) {
+    return res.status(401).json({ error: '請先登入' });
   }
+
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = payload.sub;
     next();
   } catch (err) {
-    const expired = err.name === 'TokenExpiredError';
-    return res.status(401).json({ error: expired ? 'Token expired' : 'Invalid token' });
+    return res.status(401).json({ error: '登入已過期，請重新登入' });
   }
-};
+}
+
+module.exports = requireAuth;
