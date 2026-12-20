@@ -1,23 +1,111 @@
-Color Studio｜品牌配色與網頁視覺編輯器
-Color Studio 是一款整合「色彩理論教學、演算法配色產生、無障礙對比度檢測、多裝置即時預覽」與「站內視覺化網頁編輯」的一站式網頁設計工具。專案完全採用原生網頁技術開發，讓設計師、前端開發者與品牌企劃能從零建立品牌色票，即時檢視實際網頁套色效果，並直接編輯版面、匯出完整的網頁原始碼與 CSS 變數。
+# Color Studio｜配色產生與收藏工具
 
-核心功能模組
-1. 配色工作台（Color Studio Workspace）
-多色票與面積比例分配：支援 2 至 6 組色票管理與單色鎖定功能，內建 60–30–10、50–35–15、70–20–10 等視覺比例模板，並提供「自動平衡」與「手動輸入」雙模式，即時透過比例條檢視畫面色彩權重。
+Color Studio 是一個互動式全端 Web 應用程式：使用者選一個主色和配色規則（類似色、互補色、三角色、單色），系統用 HSL 色相運算產生一組 60–30–10 配色，即時預覽套在網頁版面上的效果；註冊登入後可以把配色儲存到資料庫，之後查看、修改、刪除自己的配色。另有色彩教學頁說明 HSL、配色規則與比例法則。
 
-色彩理論自動配色與精準微調：支援三角色、類似色、互補色、分裂互補色、單色、四方、矩形與隨機共 8 種配色規則；搭配可拖曳的互動式 HSL 色相環、系統取色器，以及 HEX、RGB、HSL 數值雙向即時同步。
+## 系統架構
 
-多裝置即時預覽與元素角色對應：提供電腦（1280px）、平板（768px）、手機（375px）三種視口等比縮放預覽，並支援「比例連動」自動分配或「獨立指定」頁面背景、卡片表面、邊框、主次要文字與強調按鈕等 8 項網頁語意角色。
+```mermaid
+flowchart LR
+    subgraph Browser["瀏覽器（Frontend）"]
+        A["public/index.html<br/>四個頁面：工作台 / 教學 / 我的配色 / 登入"]
+        B["public/script.js<br/>配色演算法 + Fetch 呼叫 API"]
+        C["public/style.css<br/>RWD 響應式排版"]
+    end
+    subgraph Render["Render（Backend）"]
+        D["server.js<br/>Express 伺服器"]
+        E["src/routes/auth.js<br/>註冊 / 登入 / JWT"]
+        F["src/routes/palettes.js<br/>配色 CRUD"]
+        G["src/middleware/auth.js<br/>驗證 JWT"]
+    end
+    subgraph Atlas["MongoDB Atlas（Database）"]
+        H[("users")]
+        I[("palettes<br/>userId 引用 users")]
+    end
+    B -->|"Fetch / JSON<br/>Authorization: Bearer token"| D
+    D --> E
+    D --> F
+    F --> G
+    E --> H
+    F --> I
+```
 
-WCAG 無障礙對比度檢測與 CSS 匯出：即時計算關鍵文字與背景組合的亮度對比度並標示 AAA、AA 等級；支援點擊色票複製 HEX 色碼，以及一鍵複製或下載標準 :root CSS 變數檔案。
+資料流：前端用 Fetch 把 JSON 送到 Express 的 RESTful API；需要登入的 API 先經過 auth middleware 驗證 JWT，再由 Mongoose 讀寫 MongoDB Atlas。回傳的 JSON 由前端直接更新畫面，不重新載入頁面（AJAX）。
 
-2. 互動色彩教學（Interactive Color Theory Guide）
-系統化知識架構：涵蓋「色彩三屬性」、「數位色彩模型（HEX / RGB / HSL）」、「色環與和諧配色理論」及「比例與網頁實戰應用」四大分類、共 17 項主題。
+## 專案結構
 
-HTML5 Canvas 互動實驗視窗：點擊任一教學卡片即可開啟互動色環視窗，拖曳色相角度或調整飽和度、明度與背景對比參數，即時觀察幾何連線與數值變化，並能一鍵將示範配色套用至工作台。
+```
+final_project/
+├── server.js
+├── public/
+│   ├── index.html
+│   ├── style.css
+│   └── script.js
+├── src/
+│   ├── models/
+│   ├── middleware/auth.js
+│   └── routes/
+├── .env.example
+└── package.json
+```
 
-3. 站內網頁視覺編輯器（Visual Web Editor）
-所見即所得排版與文字編輯：無需開啟新分頁，切換分頁即可直接對預覽網站進行編輯；支援新增內容框、雙欄並排框、標題、段落與按鈕，點擊文字即可直接行內修改（contenteditable），並提供區塊上移、下移、複製與刪除功能。
+## 環境設定與啟動
 
-調色盤雙向連動與獨立取色：可直接點選工作台調色盤色票快速套用至任意區塊的背景、文字或邊框。
-獨立 HTML 網頁匯出：編輯完成後可一鍵下載為乾淨、獨立可執行的 .html 檔案，自動打包原始樣式、新增元件樣式與當前調色盤 CSS 變數。
+前置需求：Node.js 18 以上、一個 MongoDB Atlas 免費叢集。
+
+1. 在 [MongoDB Atlas](https://www.mongodb.com/atlas) 建立免費叢集，新增 Database User，並在 Network Access 允許你的 IP（部署到 Render 時需允許 `0.0.0.0/0`）。
+2. 複製 `.env.example` 為 `.env`，填入連線字串與 JWT 密鑰：
+
+   ```
+   MONGODB_URI=mongodb+srv://帳號:密碼@cluster0.xxxxx.mongodb.net/color-studio
+   JWT_SECRET=一串很長的隨機文字
+   PORT=3000
+   ```
+
+   `.env` 已列入 `.gitignore`，不要上傳到 GitHub。
+3. 安裝套件並啟動：
+
+   ```bash
+   npm install
+   npm start
+   ```
+
+4. 打開 <http://localhost:3000>。打開 <http://localhost:3000/api/health> 可確認伺服器與資料庫連線狀態。
+
+## API 文件摘要
+
+所有回應皆為 JSON；錯誤格式為 `{ "error": "訊息" }`。標示 🔒 的 API 需帶 `Authorization: Bearer <token>`。
+
+| 方法 | 路徑 | 說明 | 請求內容 |
+|---|---|---|---|
+| POST | `/api/auth/register` | 註冊 | `{ name, email, password }`（密碼至少 8 字） |
+| POST | `/api/auth/login` | 登入，回傳 JWT token | `{ email, password }` |
+| GET | `/api/auth/me` 🔒 | 目前登入使用者 | — |
+| GET | `/api/palettes` 🔒 | 列出我的配色 | — |
+| GET | `/api/palettes/:id` 🔒 | 讀取一組配色 | — |
+| POST | `/api/palettes` 🔒 | 新增配色 | `{ name, colors: [{ hex, ratio }] }` |
+| PUT | `/api/palettes/:id` 🔒 | 修改配色 | 同上 |
+| DELETE | `/api/palettes/:id` 🔒 | 刪除配色（回傳 204） | — |
+| GET | `/api/health` | 健康檢查 | — |
+
+資料庫設計（MongoDB Atlas，2 個 collections）：
+
+- `users`：`name`、`email`（unique）、`passwordHash`（bcrypt 加密，不存明文）、`createdAt` / `updatedAt`
+- `palettes`：`userId`（引用 `users`）、`name`、`colors: [{ hex, ratio }]`、`createdAt` / `updatedAt`
+
+權限管理：配色 API 的每次查詢都帶 `userId = 登入者`，使用者只能存取自己的配色。
+
+## 雲端部署（Render）
+
+1. 把專案推上 GitHub。
+2. 在 [Render](https://render.com) 新增 Web Service，連接此 repo。
+3. Build Command 填 `npm install`，Start Command 填 `npm start`。
+4. 在 Environment 設定 `MONGODB_URI` 與 `JWT_SECRET`（不要把 `.env` 上傳）。
+5. 確認 MongoDB Atlas 的 Network Access 已允許 `0.0.0.0/0`，部署完成後用 Render 給的網址開啟網站，並以 `/api/health` 檢查資料庫連線。
+
+## Git 協作方式
+
+採用 Feature Branch 工作流：不直接 commit 到 `main`。每項工作開一條分支（例如 `feature/palette-crud`、`fix/login-validation`），完成後發 Pull Request，經組員 Code Review 後才合併回 `main`。
+
+## AI 工具使用說明
+
+本專案使用 AI 工具（Muse）協助：依課程要求檢視既有程式、刪減超出範圍的功能（網頁視覺編輯器、色相環、對比度檢測等）、補齊前後端串接（Fetch、登入介面、配色儲存介面）、整理 README 與部署步驟。所有程式碼均經組員閱讀、理解後才提交，並在本機實際執行驗證註冊、登入與配色 CRUD 流程。
