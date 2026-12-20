@@ -3,6 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
 const authRoutes = require('./src/routes/auth');
+const paletteRoutes = require('./src/routes/palettes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,7 @@ if (!process.env.JWT_SECRET) {
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
+app.use('/api/palettes', paletteRoutes);
 
 app.get('/api/health', (req, res) => {
   const connected = mongoose.connection.readyState === 1;
@@ -39,5 +41,4 @@ connectDB()
   .catch((err) => {
     console.error('MongoDB connection failed:', err.message);
     process.exit(1);
-    
   });
