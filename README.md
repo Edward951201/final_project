@@ -72,3 +72,7 @@ cd final_project
 
 - main：正式穩定版本
 透過 Pull Request 進行程式碼審核及版本合併。
+
+## AI使用 
+- 顏色演算法
+- 除錯
