@@ -1,111 +1,78 @@
-# Color Studio｜配色產生與收藏工具
+# Color Studio
 
-Color Studio 是一個互動式全端 Web 應用程式：使用者選一個主色和配色規則（類似色、互補色、三角色、單色），系統用 HSL 色相運算產生一組 60–30–10 配色，即時預覽套在網頁版面上的效果；註冊登入後可以把配色儲存到資料庫，之後查看、修改、刪除自己的配色。另有色彩教學頁說明 HSL、配色規則與比例法則。
+## 專案介紹
 
-## 系統架構
+Color Studio 是一個網頁配色工具，讓使用者透過
+色彩搭配、比例調整及即時網頁預覽，找到適合的
+網頁配色組合，並學習基本色彩理論。
 
-```mermaid
-flowchart LR
-    subgraph Browser["瀏覽器（Frontend）"]
-        A["public/index.html<br/>四個頁面：工作台 / 教學 / 我的配色 / 登入"]
-        B["public/script.js<br/>配色演算法 + Fetch 呼叫 API"]
-        C["public/style.css<br/>RWD 響應式排版"]
-    end
-    subgraph Render["Render（Backend）"]
-        D["server.js<br/>Express 伺服器"]
-        E["src/routes/auth.js<br/>註冊 / 登入 / JWT"]
-        F["src/routes/palettes.js<br/>配色 CRUD"]
-        G["src/middleware/auth.js<br/>驗證 JWT"]
-    end
-    subgraph Atlas["MongoDB Atlas（Database）"]
-        H[("users")]
-        I[("palettes<br/>userId 引用 users")]
-    end
-    B -->|"Fetch / JSON<br/>Authorization: Bearer token"| D
-    D --> E
-    D --> F
-    F --> G
-    E --> H
-    F --> I
+## 專案功能
+
+- 自訂 2～10 種顏色
+- 自動配色與顏色鎖定
+- HEX、RGB、HSL 色彩編輯
+- 互動式色環
+- 色彩比例調整
+- 網頁即時預覽
+- 響應式裝置預覽
+- 深色與淺色模式
+- 復原、重做及重新設定
+- 色彩理論教學
+
+## 開發技術
+
+### Frontend
+- HTML5
+- CSS3
+- JavaScript
+
+### Development Tools
+- Visual Studio Code
+- Git
+- GitHub
+
+## 專案架構
+
+```text
+ColorStudio/
+├── index.html
+├── learn.html
+├── preview.html
+├── style.css
+├── script.js
+└── README.md
 ```
 
-資料流：前端用 Fetch 把 JSON 送到 Express 的 RESTful API；需要登入的 API 先經過 auth middleware 驗證 JWT，再由 Mongoose 讀寫 MongoDB Atlas。回傳的 JSON 由前端直接更新畫面，不重新載入頁面（AJAX）。
+## 使用方式
 
-## 專案結構
+1. 下載專案
 
-```
-final_project/
-├── server.js
-├── public/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-├── src/
-│   ├── models/
-│   ├── middleware/auth.js
-│   └── routes/
-├── .env.example
-└── package.json
+```bash
+git clone https://github.com/Edward951201/final_project.git
 ```
 
-## 環境設定與啟動
+2. 進入專案資料夾
 
-前置需求：Node.js 18 以上、一個 MongoDB Atlas 免費叢集。
+```bash
+cd final_project
+```
 
-1. 在 [MongoDB Atlas](https://www.mongodb.com/atlas) 建立免費叢集，新增 Database User，並在 Network Access 允許你的 IP（部署到 Render 時需允許 `0.0.0.0/0`）。
-2. 複製 `.env.example` 為 `.env`，填入連線字串與 JWT 密鑰：
+3. 使用 VSCode 開啟專案
+4. 使用 Live Preview 開啟 index.html
 
-   ```
-   MONGODB_URI=mongodb+srv://帳號:密碼@cluster0.xxxxx.mongodb.net/color-studio
-   JWT_SECRET=一串很長的隨機文字
-   PORT=3000
-   ```
+## 團隊分工
 
-   `.env` 已列入 `.gitignore`，不要上傳到 GitHub。
-3. 安裝套件並啟動：
+| 組員 | 負責項目 |
+|---|---|
+| 吳坤憲 | 整體驗收、統整修正 |
+| 賴登新 | 前端開發 |
+| 楊立基 | 後端開發 |
 
-   ```bash
-   npm install
-   npm start
-   ```
+## 版本控制
 
-4. 打開 <http://localhost:3000>。打開 <http://localhost:3000/api/health> 可確認伺服器與資料庫連線狀態。
+- main：正式穩定版本
+透過 Pull Request 進行程式碼審核及版本合併。
 
-## API 文件摘要
-
-所有回應皆為 JSON；錯誤格式為 `{ "error": "訊息" }`。標示 🔒 的 API 需帶 `Authorization: Bearer <token>`。
-
-| 方法 | 路徑 | 說明 | 請求內容 |
-|---|---|---|---|
-| POST | `/api/auth/register` | 註冊 | `{ name, email, password }`（密碼至少 8 字） |
-| POST | `/api/auth/login` | 登入，回傳 JWT token | `{ email, password }` |
-| GET | `/api/auth/me` 🔒 | 目前登入使用者 | — |
-| GET | `/api/palettes` 🔒 | 列出我的配色 | — |
-| GET | `/api/palettes/:id` 🔒 | 讀取一組配色 | — |
-| POST | `/api/palettes` 🔒 | 新增配色 | `{ name, colors: [{ hex, ratio }] }` |
-| PUT | `/api/palettes/:id` 🔒 | 修改配色 | 同上 |
-| DELETE | `/api/palettes/:id` 🔒 | 刪除配色（回傳 204） | — |
-| GET | `/api/health` | 健康檢查 | — |
-
-資料庫設計（MongoDB Atlas，2 個 collections）：
-
-- `users`：`name`、`email`（unique）、`passwordHash`（bcrypt 加密，不存明文）、`createdAt` / `updatedAt`
-- `palettes`：`userId`（引用 `users`）、`name`、`colors: [{ hex, ratio }]`、`createdAt` / `updatedAt`
-
-權限管理：配色 API 的每次查詢都帶 `userId = 登入者`，使用者只能存取自己的配色。
-
-## 雲端部署（Render）
-
-1. 把專案推上 GitHub。
-2. 在 [Render](https://render.com) 新增 Web Service，連接此 repo。
-3. Build Command 填 `npm install`，Start Command 填 `npm start`。
-4. 在 Environment 設定 `MONGODB_URI` 與 `JWT_SECRET`（不要把 `.env` 上傳）。
-5. 確認 MongoDB Atlas 的 Network Access 已允許 `0.0.0.0/0`，部署完成後用 Render 給的網址開啟網站，並以 `/api/health` 檢查資料庫連線。
-
-## Git 協作方式
-
-採用 Feature Branch 工作流：不直接 commit 到 `main`。每項工作開一條分支（例如 `feature/palette-crud`、`fix/login-validation`），完成後發 Pull Request，經組員 Code Review 後才合併回 `main`。
-
-## AI 工具使用說明
-
-本專案使用 AI 工具（Muse）協助：依課程要求檢視既有程式、刪減超出範圍的功能（網頁視覺編輯器、色相環、對比度檢測等）、補齊前後端串接（Fetch、登入介面、配色儲存介面）、整理 README 與部署步驟。所有程式碼均經組員閱讀、理解後才提交，並在本機實際執行驗證註冊、登入與配色 CRUD 流程。
+## AI使用 
+- 顏色演算法
+- 除錯
