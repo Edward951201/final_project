@@ -228,13 +228,15 @@ async function savePalette() {
   });
 
   try {
-    const saved = editingId
+    const isEditing = editingId !== null;
+    const saved = isEditing
       ? await api(`/api/palettes/${editingId}`, { method: 'PUT', body })
       : await api('/api/palettes', { method: 'POST', body });
-    editingId = saved._id;
-    $('saveBtn').textContent = '更新配色';
-    $('cancelEditBtn').hidden = false;
-    $('saveMessage').textContent = `已儲存「${saved.name}」，到「我的配色」可以查看`;
+
+    // 儲存或更新成功後結束編輯模式，避免下次儲存覆蓋既有配色。
+    cancelEdit();
+    $('saveMessage').textContent =
+      `已${isEditing ? '更新' : '儲存'}「${saved.name}」，到「我的配色」可以查看；可繼續新增其他配色。`;
   } catch (err) {
     $('saveMessage').textContent = err.message;
   }
