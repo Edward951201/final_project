@@ -233,7 +233,6 @@ async function savePalette() {
       ? await api(`/api/palettes/${editingId}`, { method: 'PUT', body })
       : await api('/api/palettes', { method: 'POST', body });
 
-    // 儲存或更新成功後結束編輯模式，避免下次儲存覆蓋既有配色。
     cancelEdit();
     $('saveMessage').textContent =
       `已${isEditing ? '更新' : '儲存'}「${saved.name}」，到「我的配色」可以查看；可繼續新增其他配色。`;
