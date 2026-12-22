@@ -33,15 +33,20 @@ Color Studio 是一個網頁配色工具，讓使用者透過
 
 ## 專案架構
 
-```text
-ColorStudio/
-├── index.html
-├── learn.html
-├── preview.html
-├── style.css
-├── script.js
-└── README.md
-```
+final_project/
+├── public/
+│   ├── index.html
+│   ├── script.js
+│   └── style.css
+├── src/
+│   ├── middleware/
+│   ├── models/
+│   └── routes/
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── server.js
 
 ## 使用方式
 
